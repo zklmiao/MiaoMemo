@@ -28,7 +28,7 @@
     closeWindow: (noteId) => invoke('close_window', { noteId: noteId || currentNoteId }),
     quitApp: () => invoke('quit_app'),
     openExternalUrl: (url) => invoke('open_external_url', { url }),
-    openNoteHub: () => invoke('open_note_hub'),
+    openNoteHub: (skin) => invoke('open_note_hub', { skin: skin || null }),
     onFocusPage: (handler) => tauri.event.listen('miao-focus-page', (event) => handler(event.payload)),
     onDockChanged: (handler) => tauri.event.listen('miao-dock-changed', (event) => handler(event.payload)),
     onDockExpanded: (handler) => tauri.event.listen('miao-dock-expanded', (event) => handler(event.payload)),

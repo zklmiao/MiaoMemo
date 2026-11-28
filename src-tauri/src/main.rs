@@ -1179,20 +1179,30 @@ fn spawn_set_shaded_window(
     });
 }
 
-fn open_or_show_hub_window(app: &AppHandle) -> tauri::Result<()> {
+fn open_or_show_hub_window(app: &AppHandle, preferred_skin: Option<String>) -> tauri::Result<()> {
+    let valid_skin = preferred_skin.filter(|s| is_valid_skin(s));
     if let Some(window) = app.get_webview_window(HUB_WINDOW_LABEL) {
         let _ = window.unminimize();
         let _ = window.center();
         window.show()?;
         window.set_focus()?;
-        let _ = app.emit_to(HUB_WINDOW_LABEL, "miao-hub-shown", ());
+        let _ = app.emit_to(
+            HUB_WINDOW_LABEL,
+            "miao-hub-shown",
+            serde_json::json!({ "skin": valid_skin }),
+        );
         return Ok(());
     }
+
+    let hub_url = match &valid_skin {
+        Some(skin) => format!("hub.html?skin={skin}"),
+        None => "hub.html".to_string(),
+    };
 
     let window = WebviewWindowBuilder::new(
         app,
         HUB_WINDOW_LABEL,
-        WebviewUrl::App("hub.html".into()),
+        WebviewUrl::App(hub_url.into()),
     )
     .title("MiaoMemo - 便签总览")
     .inner_size(HUB_WIDTH, HUB_HEIGHT)
@@ -1230,13 +1240,17 @@ fn open_or_show_hub_window(app: &AppHandle) -> tauri::Result<()> {
 
     window.show()?;
     window.set_focus()?;
-    let _ = app.emit_to(HUB_WINDOW_LABEL, "miao-hub-shown", ());
+    let _ = app.emit_to(
+        HUB_WINDOW_LABEL,
+        "miao-hub-shown",
+        serde_json::json!({ "skin": valid_skin }),
+    );
     Ok(())
 }
 
-fn spawn_open_hub_window(app: AppHandle) {
+fn spawn_open_hub_window(app: AppHandle, preferred_skin: Option<String>) {
     std::thread::spawn(move || {
-        if let Err(error) = open_or_show_hub_window(&app) {
+        if let Err(error) = open_or_show_hub_window(&app, preferred_skin) {
             error!("Failed to open Note Hub window: {error}");
         }
     });
@@ -1281,7 +1295,7 @@ fn handle_global_new_note(app: &AppHandle) {
 }
 
 fn handle_global_open_hub(app: &AppHandle) {
-    spawn_open_hub_window(app.clone());
+    spawn_open_hub_window(app.clone(), None);
 }
 
 fn register_global_shortcuts(app: AppHandle) {
@@ -1359,7 +1373,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id.as_ref() {
-            "open_hub" => spawn_open_hub_window(app.clone()),
+            "open_hub" => spawn_open_hub_window(app.clone(), None),
             "new_note" => {
                 if let Err(error) = create_new_note(app) {
                     error!("Failed to create note from tray: {error}");
@@ -1391,7 +1405,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(TRAY_DOUBLE_CLICK_DEBOUNCE_MS));
                     if app.state::<AppState>().tray_click_seq.load(Ordering::SeqCst) == seq {
-                        spawn_open_hub_window(app);
+                        spawn_open_hub_window(app, None);
                     }
                 });
             }
@@ -2119,8 +2133,9 @@ fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn open_note_hub(app: AppHandle) {
-    spawn_open_hub_window(app);
+fn open_note_hub(app: AppHandle, skin: Option<String>) {
+    let valid_skin = skin.filter(|s| is_valid_skin(s));
+    spawn_open_hub_window(app, valid_skin);
 }
 
 #[tauri::command]

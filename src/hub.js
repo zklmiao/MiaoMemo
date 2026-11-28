@@ -21,7 +21,6 @@
   const emptyActionBtn = document.getElementById('hubEmptyActionBtn');
 
   const HUB_THEME_STORAGE_KEY = 'miaomemo-hub-theme';
-  const HUB_SKIN_STORAGE_KEY = 'miaomemo-hub-skin';
   const VALID_SKINS = ['receipt', 'street', 'luggage', 'retro'];
   const SKIN_PILL_LABELS = {
     receipt: '小票',
@@ -35,8 +34,9 @@
   let filteredItems = [];
   let activeColor = 'all';
   let activeStatus = 'all';
-  let manualHubSkin = readSavedHubSkin();
-  let activeHubSkin = manualHubSkin || 'receipt';
+  let sessionManualSkin = false;
+  let hasExplicitSkin = false;
+  let activeHubSkin = 'receipt';
   let selectedIndex = 0;
   let confirmDeleteId = null;
   let searchSeq = 0;
@@ -45,14 +45,20 @@
     return VALID_SKINS.includes(skin) ? skin : 'receipt';
   }
 
-  function readSavedHubSkin() {
+  function readUrlHubSkin() {
     try {
-      const saved = window.localStorage.getItem(HUB_SKIN_STORAGE_KEY);
-      if (VALID_SKINS.includes(saved)) return saved;
+      const param = new URLSearchParams(window.location.search).get('skin');
+      if (VALID_SKINS.includes(param)) return param;
     } catch {
-      // Ignore storage access errors
+      // Ignore URL parsing errors
     }
     return null;
+  }
+
+  const initialUrlSkin = readUrlHubSkin();
+  if (initialUrlSkin) {
+    hasExplicitSkin = true;
+    activeHubSkin = initialUrlSkin;
   }
 
   function applyHubSkin(skin) {
@@ -159,7 +165,7 @@
       const results = await invoke('hub_search_notes', { query });
       if (reqSeq !== searchSeq) return;
       allSummaries = Array.isArray(results) ? results : [];
-      if (!manualHubSkin) {
+      if (!sessionManualSkin && !hasExplicitSkin && query.trim() === '' && allSummaries.length > 0) {
         applyHubSkin(resolveMostRecentNoteSkin(allSummaries));
       }
       render();
@@ -512,12 +518,8 @@
       const btn = e.target.closest('button[data-hub-skin]');
       if (!btn) return;
       const targetSkin = normalizeHubSkin(btn.getAttribute('data-hub-skin'));
-      manualHubSkin = targetSkin;
-      try {
-        window.localStorage.setItem(HUB_SKIN_STORAGE_KEY, targetSkin);
-      } catch {
-        // Ignore storage access errors
-      }
+      sessionManualSkin = true;
+      hasExplicitSkin = true;
       applyHubSkin(targetSkin);
       searchInput.focus();
     });
@@ -567,8 +569,16 @@
     }
   });
 
-  tauri.event.listen('miao-hub-shown', () => {
+  tauri.event.listen('miao-hub-shown', (event) => {
     confirmDeleteId = null;
+    sessionManualSkin = false;
+    const payloadSkin = event && event.payload && event.payload.skin;
+    if (VALID_SKINS.includes(payloadSkin)) {
+      hasExplicitSkin = true;
+      applyHubSkin(payloadSkin);
+    } else {
+      hasExplicitSkin = false;
+    }
     void refreshNotes();
     focusSearch();
   }).catch((e) => console.error('listen miao-hub-shown failed:', e));

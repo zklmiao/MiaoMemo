@@ -2334,7 +2334,7 @@ document.addEventListener('keydown', (e) => {
   const lower = e.key.toLowerCase();
   if (lower === 'k' && !e.shiftKey) {
     e.preventDefault();
-    void window.memoAPI.openNoteHub();
+    void window.memoAPI.openNoteHub(currentSkin);
     return;
   }
   if (lower === 's' && e.shiftKey) {

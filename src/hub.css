@@ -17,6 +17,7 @@
   --text-subtle: rgba(27, 32, 42, 0.40);
   --btn-hover-bg: rgba(27, 32, 42, 0.07);
   --accent-color: #0F6CBD;
+  --accent-ink: #FFFFFF;
   --accent-soft: rgba(15, 108, 189, 0.12);
   --danger-color: #C8373B;
   --danger-soft: rgba(200, 55, 59, 0.12);
@@ -49,6 +50,7 @@ body.hub-dark {
   --text-subtle: rgba(236, 239, 244, 0.40);
   --btn-hover-bg: rgba(255, 255, 255, 0.09);
   --accent-color: #6CB6FF;
+  --accent-ink: #161B22;
   --accent-soft: rgba(108, 182, 255, 0.16);
   --danger-color: #F06468;
   --danger-soft: rgba(240, 100, 104, 0.16);
@@ -243,9 +245,9 @@ body {
   color: var(--text-color);
 }
 .status-filter-btn.active {
-  background: var(--accent-soft);
-  color: var(--accent-color);
-  font-weight: 600;
+  background: var(--accent-color);
+  color: var(--accent-ink, #FFFFFF);
+  font-weight: 700;
 }
 
 .hub-filter-colors {
@@ -271,10 +273,10 @@ body {
   background: var(--card-hover-bg);
 }
 .filter-all-btn.active {
-  background: var(--accent-soft);
+  background: var(--accent-color);
   border-color: var(--accent-color);
-  color: var(--accent-color);
-  font-weight: 600;
+  color: var(--accent-ink, #FFFFFF);
+  font-weight: 700;
 }
 
 .filter-swatch {
@@ -344,10 +346,10 @@ body {
   border-color: var(--line-strong);
 }
 .hub-skin-btn.active {
-  background: var(--accent-soft);
+  background: var(--accent-color);
   border-color: var(--accent-color);
-  color: var(--accent-color);
-  font-weight: 600;
+  color: var(--accent-ink, #FFFFFF);
+  font-weight: 700;
 }
 
 /* Scrollable list */
@@ -671,11 +673,13 @@ mark.hub-highlight {
 body.hub-skin-receipt {
   --tray-bg: rgba(250, 248, 242, 0.95);
   --accent-color: #C82829;
+  --accent-ink: #FFFFFF;
   --accent-soft: rgba(200, 40, 41, 0.12);
 }
 body.hub-dark.hub-skin-receipt {
   --tray-bg: rgba(26, 28, 34, 0.95);
   --accent-color: #F59E0B;
+  --accent-ink: #111318;
   --accent-soft: rgba(245, 158, 11, 0.18);
 }
 body.hub-skin-receipt .hub-container {
@@ -806,12 +810,18 @@ body.hub-skin-receipt .hub-receipt-sawtooth {
 body.hub-skin-street {
   --tray-bg: rgba(245, 245, 240, 0.95);
   --accent-color: #BEF264;
+  --accent-ink: #0E0E12;
   --accent-soft: rgba(190, 242, 100, 0.28);
 }
 body.hub-dark.hub-skin-street {
   --tray-bg: rgba(22, 23, 29, 0.95);
   --accent-color: #D9F99D;
+  --accent-ink: #0E0E12;
   --accent-soft: rgba(217, 249, 157, 0.20);
+}
+body.hub-skin-street .filter-all-btn.active,
+body.hub-skin-street .hub-skin-btn.active {
+  border-color: #0E0E12;
 }
 body.hub-skin-street .hub-container {
   width: calc(100% - 5px);
@@ -871,11 +881,13 @@ body.hub-skin-street .hub-card {
 body.hub-skin-luggage {
   --tray-bg: rgba(245, 240, 230, 0.95);
   --accent-color: #9E2A2B;
+  --accent-ink: #FFFFFF;
   --accent-soft: rgba(158, 42, 43, 0.13);
 }
 body.hub-dark.hub-skin-luggage {
   --tray-bg: rgba(30, 32, 37, 0.95);
   --accent-color: #D4A054;
+  --accent-ink: #1A1713;
   --accent-soft: rgba(212, 160, 84, 0.18);
 }
 body.hub-skin-luggage .hub-container {
@@ -939,12 +951,18 @@ body.hub-skin-luggage .hub-card {
 body.hub-skin-retro {
   --tray-bg: rgba(255, 253, 247, 0.96);
   --accent-color: #FFE66D;
+  --accent-ink: #141414;
   --accent-soft: rgba(255, 230, 109, 0.38);
 }
 body.hub-dark.hub-skin-retro {
   --tray-bg: rgba(23, 25, 30, 0.96);
   --accent-color: #FFE66D;
+  --accent-ink: #141414;
   --accent-soft: rgba(255, 230, 109, 0.24);
+}
+body.hub-skin-retro .filter-all-btn.active,
+body.hub-skin-retro .hub-skin-btn.active {
+  border-color: var(--text-color);
 }
 body.hub-skin-retro .hub-container {
   position: relative;

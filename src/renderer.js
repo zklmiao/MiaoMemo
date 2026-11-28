@@ -12,6 +12,7 @@ const dockBtn = document.getElementById('dockBtn');
 const collectorBtn = document.getElementById('collectorBtn');
 const skinStampBadge = document.getElementById('skinStampBadge');
 const retroCatStatus = document.getElementById('retroCatStatus');
+const edgeEar = document.getElementById('edgeEar');
 const edgeEarDot = document.getElementById('edgeEarDot');
 const edgeEarTitle = document.getElementById('edgeEarTitle');
 const edgeEarTimer = document.getElementById('edgeEarTimer');
@@ -437,6 +438,7 @@ function updatePageControls() {
     deletePageBtn.hidden = singlePage;
     deletePageBtn.disabled = singlePage;
   }
+  updateAppearanceBadge();
 }
 
 // Apply theme class and highlight corresponding context submenu color dot
@@ -474,9 +476,20 @@ const SKIN_LABELS = {
 
 function updateAppearanceBadge() {
   if (!opacityBadge) return;
-  const skinLabel = SKIN_LABELS[currentSkin] || '小票';
   const opacityLabel = OPACITY_LABELS[currentOpacityPreset] || '实纸';
-  opacityBadge.textContent = `${skinLabel} · ${opacityLabel}`;
+  const pageNum = String(currentPageIndex + 1).padStart(2, '0');
+  const totalNum = String(Math.max(1, notePages.length)).padStart(2, '0');
+  if (currentSkin === 'receipt') {
+    opacityBadge.textContent = `NO.${pageNum} · ${opacityLabel}`;
+  } else if (currentSkin === 'street') {
+    opacityBadge.textContent = `SIDE ${pageNum}/${totalNum}`;
+  } else if (currentSkin === 'luggage') {
+    opacityBadge.textContent = `TAG ${pageNum}/${totalNum} · ${opacityLabel}`;
+  } else if (currentSkin === 'retro') {
+    opacityBadge.textContent = `MiaoMemo ${currentPageIndex + 1}/${Math.max(1, notePages.length)}`;
+  } else {
+    opacityBadge.textContent = `NO.${pageNum} · ${opacityLabel}`;
+  }
 }
 
 function getSkinChoices() {
@@ -813,7 +826,7 @@ function updateLiveBanner() {
     liveBanner.hidden = false;
     liveBanner.classList.add('mode-collector');
     if (liveBannerText) {
-      liveBannerText.textContent = `剪贴板连环收集中 · 已捕获 ${collectedCount} 条`;
+      liveBannerText.textContent = `剪贴板收集中 · 已捕获 ${collectedCount} 条`;
     }
     if (liveBannerBtn) liveBannerBtn.textContent = '停止';
     return;
@@ -2625,14 +2638,37 @@ if (dockBtn) {
         console.error('undock failed:', e);
       }
     } else {
+      if (memoTextarea && memoTextarea.style.display !== 'none') {
+        memoTextarea.style.display = 'none';
+        memoPreview.style.display = 'block';
+        renderPreview();
+        updateSkinCelebration();
+      }
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
       dockEdge = 'right';
-      isDockCollapsed = false;
-      applyDockClasses('right', false);
+      isDockCollapsed = true;
+      applyDockClasses('right', true);
       try {
-        await window.memoAPI.setNoteDockState(noteId, 'right', false);
-        showToast('已贴右缘停靠，移出鼠标自动收起');
+        await window.memoAPI.setNoteDockState(noteId, 'right', true);
       } catch (e) {
         console.error('dock right failed:', e);
+      }
+    }
+  });
+}
+
+if (edgeEar) {
+  edgeEar.addEventListener('click', () => {
+    clearDockCollapseTimer();
+    if (dockEdge && isDockCollapsed) {
+      isDockCollapsed = false;
+      applyDockClasses(dockEdge, false);
+      if (typeof window.memoAPI.setNoteDockState === 'function') {
+        void window.memoAPI.setNoteDockState(noteId, dockEdge, false).catch((e) => {
+          console.error('expand dock failed:', e);
+        });
       }
     }
   });

@@ -1,6 +1,6 @@
 {
   "name": "miao-memo",
-  "version": "1.0.6-alpha",
+  "version": "1.0.7-alpha",
   "private": true,
   "description": "A minimalist acrylic glassmorphism sticky notes app for Windows, built with Tauri and Rust",
   "author": "MiaoMemo",

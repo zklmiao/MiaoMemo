@@ -132,6 +132,8 @@ const documentMock = {
 };
 
 const updateCalls = [];
+const dockCalls = [];
+let collectorMockEnabled = false;
 const sandbox = {
   console,
   NoteUtils,
@@ -173,7 +175,14 @@ sandbox.window = {
     onDockChanged: async () => () => {},
     onDockExpanded: async () => () => {},
     onClipboardCaptured: async () => () => {},
-    onCollectorStopped: async () => () => {}
+    onCollectorStopped: async () => () => {},
+    setNoteDockState: async (_id, edge, collapsed) => {
+      dockCalls.push({ edge, collapsed });
+    },
+    setClipboardCollector: async (_id, enabled) => {
+      collectorMockEnabled = Boolean(enabled);
+      return collectorMockEnabled;
+    }
   }
 };
 sandbox.globalThis = sandbox.window;
@@ -195,7 +204,7 @@ async function run() {
   assert.strictEqual(memoTextarea.style.display, 'none');
   assert.strictEqual(memoPreview.style.display, 'block');
   assert.ok(documentMock.body.classList.contains('skin-receipt'), 'initNote 默认应应用 skin-receipt');
-  assert.strictEqual(opacityBadge.textContent, '小票 · 实纸');
+  assert.strictEqual(opacityBadge.textContent, 'NO.01 · 实纸');
   assert.strictEqual(skinStampBadge.hidden, true);
   assert.strictEqual(retroCatStatus.textContent, '=^..^=');
   const checkboxes = memoPreview.querySelectorAll('.preview-checkbox');
@@ -220,7 +229,7 @@ async function run() {
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(documentMock.body.classList.contains('skin-street'));
   assert.ok(!documentMock.body.classList.contains('skin-receipt'));
-  assert.strictEqual(opacityBadge.textContent, '磁带 · 实纸');
+  assert.strictEqual(opacityBadge.textContent, 'SIDE 01/01');
   assert.strictEqual(skinStampBadge.hidden, false);
   assert.strictEqual(skinStampBadge.textContent, '★ ALL CLEAR!');
   assert.ok(updateCalls.some((u) => u.skin === 'street'), '点击皮肤按钮应触发 updateNote({ skin: "street" })');
@@ -228,7 +237,7 @@ async function run() {
   skinChoiceButtons[2].click();
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(documentMock.body.classList.contains('skin-luggage'));
-  assert.strictEqual(opacityBadge.textContent, '吊牌 · 实纸');
+  assert.strictEqual(opacityBadge.textContent, 'TAG 01/01 · 实纸');
   assert.strictEqual(skinStampBadge.hidden, false);
   assert.strictEqual(skinStampBadge.textContent, '✓ CHECKED');
   assert.ok(updateCalls.some((u) => u.skin === 'luggage'));
@@ -236,7 +245,7 @@ async function run() {
   skinChoiceButtons[3].click();
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(documentMock.body.classList.contains('skin-retro'));
-  assert.strictEqual(opacityBadge.textContent, '像素 · 实纸');
+  assert.strictEqual(opacityBadge.textContent, 'MiaoMemo 1/1');
   assert.strictEqual(skinStampBadge.hidden, true, 'retro 皮肤不显示 #skinStampBadge');
   assert.strictEqual(retroCatStatus.textContent, '=^･ω･^= ♪');
   assert.ok(updateCalls.some((u) => u.skin === 'retro'));
@@ -263,6 +272,32 @@ async function run() {
   getEl('memoContainer').classList.add('timer-ringing');
   sandbox.updateSkinCelebration();
   assert.strictEqual(retroCatStatus.textContent, '=^ÒωÓ^=!');
+
+  // 7. 点击贴边按钮立即收起为 26px 竖条，点击 #edgeEar 立即展开
+  const dockBtn = getEl('dockBtn');
+  const edgeEar = getEl('edgeEar');
+  dockBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(documentMock.body.classList.contains('dock-right'));
+  assert.ok(documentMock.body.classList.contains('dock-collapsed'));
+  assert.ok(dockCalls.some((c) => c.edge === 'right' && c.collapsed === true));
+
+  edgeEar.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(documentMock.body.classList.contains('dock-right'));
+  assert.ok(!documentMock.body.classList.contains('dock-collapsed'));
+  assert.ok(dockCalls.some((c) => c.edge === 'right' && c.collapsed === false));
+
+  // 8. 开启剪贴板收集后，#collectorBtn aria-pressed="true" 且 #liveBanner 展示实心收集条
+  const collectorBtn = getEl('collectorBtn');
+  const liveBanner = getEl('liveBanner');
+  const liveBannerText = getEl('liveBannerText');
+  collectorBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.strictEqual(collectorBtn.getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(liveBanner.hidden, false);
+  assert.ok(liveBanner.classList.contains('mode-collector'));
+  assert.strictEqual(liveBannerText.textContent, '剪贴板收集中 · 已捕获 0 条');
 
   console.log('ALL PASSED');
 }

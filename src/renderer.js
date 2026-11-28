@@ -398,6 +398,7 @@ async function initNote() {
     luggageEyeletBtn.classList.toggle('pinned', isPinned);
     luggageEyeletBtn.setAttribute('aria-pressed', String(isPinned));
   }
+  updatePinButtonLabel();
 
   applyShadedState(isShaded);
 
@@ -527,6 +528,17 @@ function updateSkinCelebration() {
   }
 }
 
+function updatePinButtonLabel() {
+  if (!pinBtn) return;
+  if (currentSkin === 'street') {
+    pinBtn.textContent = isPinned ? '★ PIN!' : 'PIN';
+  } else if (currentSkin === 'retro') {
+    pinBtn.textContent = isPinned ? '■' : '□';
+  } else {
+    pinBtn.textContent = isPinned ? 'PINNED' : 'PIN';
+  }
+}
+
 function applySkin(skinName) {
   const normalized = NoteUtilsGlobal && typeof NoteUtilsGlobal.normalizeSkin === 'function'
     ? NoteUtilsGlobal.normalizeSkin(skinName)
@@ -546,6 +558,7 @@ function applySkin(skinName) {
 
   updateAppearanceBadge();
   updateSkinCelebration();
+  updatePinButtonLabel();
 }
 
 function applyOpacityPreset(preset) {
@@ -1353,6 +1366,7 @@ pinBtn.addEventListener('click', async () => {
     luggageEyeletBtn.classList.toggle('pinned', isPinned);
     luggageEyeletBtn.setAttribute('aria-pressed', String(isPinned));
   }
+  updatePinButtonLabel();
   await safeUpdateNote({ isPinned });
 });
 

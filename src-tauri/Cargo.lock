@@ -2190,7 +2190,7 @@ dependencies = [
 
 [[package]]
 name = "miao-memo"
-version = "1.0.7-alpha"
+version = "1.0.8-alpha"
 dependencies = [
  "arboard",
  "log",

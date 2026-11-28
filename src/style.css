@@ -784,6 +784,23 @@ body.dock-collapsed .memo-toast {
   fill: currentColor;
 }
 
+.action-btn .skin-icon {
+  display: none;
+}
+body.skin-receipt .action-btn .icon-receipt,
+body:not(.skin-receipt):not(.skin-street):not(.skin-luggage):not(.skin-retro) .action-btn .icon-receipt {
+  display: block;
+}
+body.skin-street .action-btn .icon-street {
+  display: block;
+}
+body.skin-luggage .action-btn .icon-luggage {
+  display: block;
+}
+body.skin-retro .action-btn .icon-retro {
+  display: block;
+}
+
 .collector-pulse {
   display: none !important;
 }
@@ -1995,6 +2012,10 @@ body.note-unavailable .memo-state:not([hidden]) {
     width: 21px;
     height: 21px;
   }
+  body.skin-receipt .memo-header #pinBtn,
+  body.skin-street .memo-header #pinBtn {
+    padding: 0 4px;
+  }
   .memo-title-container {
     padding: 4px 9px 2px 9px;
   }
@@ -2167,9 +2188,46 @@ body.skin-receipt:not(.dock-collapsed) .live-banner {
     inset 9px 0 11px -9px rgba(0, 0, 0, 0.22),
     inset -9px 0 11px -9px rgba(0, 0, 0, 0.24);
 }
-body.skin-receipt .memo-header .collector-btn[aria-pressed="true"] {
+body.skin-receipt .memo-header .header-actions {
+  gap: 2px;
+}
+body.skin-receipt .memo-header .action-btn {
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
+body.skin-receipt .memo-header .action-btn:hover {
+  background: var(--code-bg);
+  border-color: var(--border-color);
+  color: var(--text-color);
+}
+body.skin-receipt .memo-header .collector-btn[aria-pressed="true"],
+body.skin-receipt .memo-header .dock-btn[aria-pressed="true"] {
   background: var(--accent-color);
   color: var(--accent-ink, #FFFFFF);
+  border-color: var(--accent-color);
+}
+body.skin-receipt .memo-header #pinBtn {
+  width: auto;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--code-bg);
+  color: var(--text-muted);
+}
+body.skin-receipt .memo-header #pinBtn.pinned,
+body.skin-receipt .memo-header #pinBtn[aria-pressed="true"] {
+  background: var(--accent-color);
+  color: var(--accent-ink, #FFFFFF);
+  border-color: var(--accent-color);
+}
+body.skin-receipt .memo-header .action-btn-danger:hover {
+  background: var(--accent-color);
+  color: var(--accent-ink, #FFFFFF);
+  border-color: var(--accent-color);
 }
 body.skin-receipt:not(.dock-collapsed) .memo-header {
   box-sizing: border-box;
@@ -2363,30 +2421,59 @@ body.skin-street .color-trigger:hover {
   background: rgba(255, 255, 255, 0.12);
   color: #FFFFFF;
 }
+body.skin-street .memo-header .header-actions {
+  gap: 4px;
+}
 body.skin-street .memo-header .action-btn {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
   background: #27272A;
   color: #E4E4E7;
-  border: 1px solid #0E0E12;
-  border-radius: 4px;
+  border: 1.5px solid #0E0E12;
+  box-shadow: 1.5px 1.5px 0 #0E0E12;
 }
 body.skin-street .memo-header .action-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: #3F3F46;
   color: #FFFFFF;
 }
-body.skin-street .memo-header .action-btn-danger:hover {
-  background: var(--danger-color);
-  color: #FFFFFF;
+body.skin-street .memo-header .action-btn:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: none;
 }
 body.skin-street .memo-header .collector-btn[aria-pressed="true"] {
   background: #EC4899;
   color: #FFFFFF;
   border-color: #0E0E12;
 }
+body.skin-street .memo-header .dock-btn[aria-pressed="true"] {
+  background: var(--accent-color);
+  color: var(--accent-ink, #0E0E12);
+  border-color: #0E0E12;
+}
+body.skin-street .memo-header #pinBtn {
+  width: auto;
+  height: 22px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
 body.skin-street .memo-header #pinBtn.pinned,
 body.skin-street .memo-header #pinBtn[aria-pressed="true"] {
   background: #EC4899;
   color: #FFFFFF;
   border-color: #0E0E12;
+  transform: rotate(2deg);
+}
+body.skin-street .memo-header #closeBtn {
+  background: #F97316;
+  color: #0E0E12;
+}
+body.skin-street .memo-header #closeBtn:hover {
+  background: #EF4444;
+  color: #FFFFFF;
 }
 body.skin-street .shade-title-text {
   color: #F4F4F6;
@@ -2598,11 +2685,34 @@ body.skin-luggage .memo-header .swatch-popover {
   top: 30px;
   left: 2px;
 }
-body.skin-luggage .memo-header .collector-btn[aria-pressed="true"] {
+body.skin-luggage .memo-header #pinBtn {
+  display: none !important;
+}
+body.skin-luggage .memo-header .header-actions {
+  gap: 2px;
+}
+body.skin-luggage .memo-header .action-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
   background: transparent;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+}
+body.skin-luggage .memo-header .action-btn:hover {
+  background: rgba(154, 114, 58, 0.14);
+  color: var(--text-color);
+}
+body.skin-luggage .memo-header .collector-btn[aria-pressed="true"],
+body.skin-luggage .memo-header .dock-btn[aria-pressed="true"] {
+  background: rgba(158, 42, 43, 0.08);
   color: var(--accent-color);
   border-bottom: 2px solid var(--accent-color);
   border-radius: 0;
+}
+body.skin-luggage .memo-header #closeBtn:hover {
+  background: var(--accent-color);
+  color: var(--accent-ink, #FFFFFF);
 }
 body.skin-luggage .memo-body {
   border: none;
@@ -2765,12 +2875,36 @@ body.skin-retro .footer-btn,
 body.skin-retro .preview-checkbox {
   border: 1.5px solid var(--text-color);
 }
+body.skin-retro .memo-header .header-actions {
+  gap: 3px;
+  padding: 1px 4px;
+}
+body.skin-retro .memo-header .action-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  border: 1.5px solid var(--text-color);
+  background: var(--surface-bg);
+  color: var(--text-color);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+body.skin-retro .memo-header .action-btn:hover {
+  background: var(--accent-soft);
+}
 body.skin-retro .memo-header .collector-btn[aria-pressed="true"],
-body.skin-retro .memo-header .action-btn.pinned,
-body.skin-retro .memo-header .action-btn[aria-pressed="true"] {
+body.skin-retro .memo-header .dock-btn[aria-pressed="true"],
+body.skin-retro .memo-header #pinBtn.pinned,
+body.skin-retro .memo-header #pinBtn[aria-pressed="true"] {
   background: var(--accent-color);
   color: var(--accent-ink, #141414);
   border-color: var(--text-color);
+}
+body.skin-retro .memo-header #closeBtn:hover {
+  background: #DC2626;
+  color: #FFFFFF;
 }
 body.skin-retro .retro-cat-status {
   display: inline-flex;

@@ -347,6 +347,41 @@ async function run() {
   assert.ok(liveBanner.classList.contains('mode-timer'));
   assert.strictEqual(retroCatStatus.textContent, '=^ÒωÓ^= !');
 
+  // 10. 方案 B 置顶按钮文案随皮肤与置顶状态同步，且 luggage 鸡眼孔仍正常触发置顶
+  const pinBtn = getEl('pinBtn');
+  const luggageEyeletBtn = getEl('luggageEyeletBtn');
+  sandbox.applySkin('receipt');
+  assert.strictEqual(pinBtn.textContent, 'PIN');
+  pinBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.strictEqual(pinBtn.textContent, 'PINNED');
+  assert.strictEqual(pinBtn.getAttribute('aria-pressed'), 'true');
+
+  sandbox.applySkin('street');
+  assert.strictEqual(pinBtn.textContent, '★ PIN!');
+  pinBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.strictEqual(pinBtn.textContent, 'PIN');
+  assert.strictEqual(pinBtn.getAttribute('aria-pressed'), 'false');
+
+  sandbox.applySkin('retro');
+  assert.strictEqual(pinBtn.textContent, '□');
+  pinBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.strictEqual(pinBtn.textContent, '■');
+
+  sandbox.applySkin('luggage');
+  luggageEyeletBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.strictEqual(pinBtn.getAttribute('aria-pressed'), 'false', '点击黄铜鸡眼孔应通过 pinBtn 切换置顶为 false');
+  assert.strictEqual(luggageEyeletBtn.getAttribute('aria-pressed'), 'false');
+  assert.ok(!luggageEyeletBtn.classList.contains('pinned'));
+  luggageEyeletBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.strictEqual(pinBtn.getAttribute('aria-pressed'), 'true', '再次点击黄铜鸡眼孔应切换置顶为 true');
+  assert.strictEqual(luggageEyeletBtn.getAttribute('aria-pressed'), 'true');
+  assert.ok(luggageEyeletBtn.classList.contains('pinned'));
+
   console.log('ALL PASSED');
 }
 

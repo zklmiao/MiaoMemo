@@ -61,31 +61,103 @@
           aria-pressed="false"
         >
           <span class="collector-pulse" aria-hidden="true"></span>
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/>
-            <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-            <path d="M12 11v6M9 14l3 3 3-3"/>
+          <!-- 01 Receipt: Thermal paper slip emerging from slot with feed arrow & sawtooth bottom -->
+          <svg class="skin-icon icon-receipt" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <line x1="3" y1="4" x2="21" y2="4" stroke-width="2.1"/>
+            <path d="M6 4v15l3-2 3 2 3-2 3 2V4"/>
+            <path d="M12 8v5.5M9.5 11.5L12 14l2.5-2.5"/>
+          </svg>
+          <!-- 02 Street: Heavy angular cassette clipboard -->
+          <svg class="skin-icon icon-street" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M8 3h8v3H8z" fill="currentColor"/>
+            <path d="M5 5h14v15H5z"/>
+            <path d="M12 9.5v6M9.2 13L12 15.8 14.8 13"/>
+          </svg>
+          <!-- 03 Luggage: Vintage archival bulldog clip & nib arrow -->
+          <svg class="skin-icon icon-luggage" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M8.5 3.5h7l1 2.5h-9l1-2.5z"/>
+            <path d="M5.5 6h13v14.5h-13z"/>
+            <path d="M12 9.5v6.5M9.2 13.5L12 16.3l2.8-2.8"/>
+          </svg>
+          <!-- 05 Retro: 1-Bit crispEdges pixel clipboard -->
+          <svg class="skin-icon icon-retro" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="5" y="1" width="6" height="2"/>
+            <rect x="3" y="3" width="10" height="1.5"/>
+            <rect x="3" y="3" width="1.5" height="12"/>
+            <rect x="11.5" y="3" width="1.5" height="12"/>
+            <rect x="3" y="13.5" width="10" height="1.5"/>
+            <rect x="7.25" y="5.5" width="1.5" height="5"/>
+            <rect x="5.5" y="8.5" width="1.75" height="1.5"/>
+            <rect x="8.75" y="8.5" width="1.75" height="1.5"/>
+            <rect x="6.5" y="10" width="3" height="1.5"/>
           </svg>
         </button>
+
         <!-- Edge Dock Button (#6) -->
-        <button class="action-btn" id="dockBtn" type="button" title="贴边自动隐藏抽屉" aria-label="贴边自动隐藏" aria-pressed="false">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2"/>
-            <line x1="16" y1="4" x2="16" y2="20"/>
-            <polyline points="11 9 14 12 11 15"/>
+        <button class="action-btn dock-btn" id="dockBtn" type="button" title="贴边自动隐藏抽屉" aria-label="贴边自动隐藏" aria-pressed="false">
+          <!-- 01 Receipt: Perforated stub tear-line + step-in arrow -->
+          <svg class="skin-icon icon-receipt" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16"/>
+            <line x1="15.5" y1="4" x2="15.5" y2="20" stroke-dasharray="2.2 2.2"/>
+            <path d="M7 12h5.5M10 9.2L12.8 12 10 14.8"/>
+          </svg>
+          <!-- 02 Street: Heavy double chevron + cassette deck slot wall -->
+          <svg class="skin-icon icon-street" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M6 8l4 4-4 4"/>
+            <path d="M11.5 8l4 4-4 4"/>
+            <line x1="18.5" y1="5" x2="18.5" y2="19" stroke-width="2.6"/>
+          </svg>
+          <!-- 03 Luggage: Octagonal chamfered tag stub sliding into brass rail -->
+          <svg class="skin-icon icon-luggage" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M6.5 4.5h11l2 2v11l-2 2h-11l-2-2v-11l2-2z"/>
+            <line x1="15.2" y1="4.5" x2="15.2" y2="19.5"/>
+            <path d="M8 12h4.8M10.3 9.5L12.8 12l-2.5 2.5"/>
+          </svg>
+          <!-- 05 Retro: 1-Bit crispEdges pixel dock bar -->
+          <svg class="skin-icon icon-retro" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="2" width="12" height="1.5"/>
+            <rect x="2" y="12.5" width="12" height="1.5"/>
+            <rect x="2" y="2" width="1.5" height="12"/>
+            <rect x="12.5" y="2" width="1.5" height="12"/>
+            <rect x="10" y="2" width="1.5" height="12"/>
+            <rect x="4.5" y="7.25" width="4" height="1.5"/>
+            <rect x="6.5" y="5.5" width="1.5" height="1.75"/>
+            <rect x="6.5" y="8.75" width="1.5" height="1.75"/>
           </svg>
         </button>
-        <!-- Pin Button -->
-        <button class="action-btn" id="pinBtn" type="button" title="始终置顶 (Ctrl+Shift+P)" aria-label="始终置顶" aria-pressed="false">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M15 4h-6l-.7 5.3L5 12v1.6h6.4V20l.6.6.6-.6v-6.4H19V12l-3.3-2.7L15 4z"/>
-          </svg>
-        </button>
+
+        <!-- Pin Button (Variant B: Stamp/Sticker Pill in 01/02, Mac Lock Box in 05, Hidden in 03) -->
+        <button class="action-btn pin-btn" id="pinBtn" type="button" title="始终置顶 (Ctrl+Shift+P)" aria-label="始终置顶" aria-pressed="false">PIN</button>
+
         <!-- Close Button -->
-        <button class="action-btn action-btn-danger" id="closeBtn" type="button" title="关闭便签" aria-label="关闭便签">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
+        <button class="action-btn action-btn-danger close-btn" id="closeBtn" type="button" title="关闭便签" aria-label="关闭便签">
+          <!-- 01 Receipt: Square-terminal cutter cross -->
+          <svg class="skin-icon icon-receipt" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <line x1="7" y1="7" x2="17" y2="17"/>
+            <line x1="17" y1="7" x2="7" y2="17"/>
+          </svg>
+          <!-- 02 Street: Heavy brutalist slash cross -->
+          <svg class="skin-icon icon-street" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="square" aria-hidden="true">
+            <line x1="6.5" y1="6.5" x2="17.5" y2="17.5"/>
+            <line x1="17.5" y1="6.5" x2="6.5" y2="17.5"/>
+          </svg>
+          <!-- 03 Luggage: Engraved horology cross with center diamond -->
+          <svg class="skin-icon icon-luggage" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="butt" aria-hidden="true">
+            <line x1="6.5" y1="6.5" x2="17.5" y2="17.5"/>
+            <line x1="17.5" y1="6.5" x2="6.5" y2="17.5"/>
+            <rect x="10.8" y="10.8" width="2.4" height="2.4" transform="rotate(45 12 12)" fill="currentColor" stroke="none"/>
+          </svg>
+          <!-- 05 Retro: 1-Bit 2x2 stepped pixel cross -->
+          <svg class="skin-icon icon-retro" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="3" y="3" width="2" height="2"/>
+            <rect x="5" y="5" width="2" height="2"/>
+            <rect x="7" y="7" width="2" height="2"/>
+            <rect x="9" y="9" width="2" height="2"/>
+            <rect x="11" y="11" width="2" height="2"/>
+            <rect x="11" y="3" width="2" height="2"/>
+            <rect x="9" y="5" width="2" height="2"/>
+            <rect x="5" y="9" width="2" height="2"/>
+            <rect x="3" y="11" width="2" height="2"/>
           </svg>
         </button>
       </div>

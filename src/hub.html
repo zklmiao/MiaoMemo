@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiaoMemo - 便签总览</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="hub.css">
+</head>
+<body>
+  <div class="hub-container">
+    <header class="hub-header" data-tauri-drag-region>
+      <div class="hub-search-wrap">
+        <svg class="hub-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+        </svg>
+        <input
+          type="text"
+          class="hub-search-input"
+          id="hubSearchInput"
+          placeholder="搜索便签标题或内容…"
+          aria-label="搜索便签标题或内容"
+          autocomplete="off"
+          autofocus
+        >
+        <button class="hub-clear-btn" id="hubClearBtn" type="button" title="清空搜索" aria-label="清空搜索" hidden>
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hub-header-actions">
+        <button class="hub-icon-btn" id="hubThemeBtn" type="button" title="切换浅色/深色外观" aria-label="切换浅色或深色外观" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8"/>
+            <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+        <button class="hub-icon-btn hub-new-btn" id="hubNewNoteBtn" type="button" title="新建便签 (Ctrl+Alt+N)" aria-label="新建便签">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+        <button class="hub-icon-btn hub-close-btn" id="hubCloseBtn" type="button" title="关闭总览 (Esc)" aria-label="关闭总览">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="hub-filter-bar" role="toolbar" aria-label="筛选便签">
+      <div class="hub-filter-row">
+        <div class="hub-status-filters" id="hubStatusFilters" role="group" aria-label="按状态筛选">
+          <button class="status-filter-btn active" type="button" data-status="all" aria-pressed="true">全部</button>
+          <button class="status-filter-btn" type="button" data-status="pinned" aria-pressed="false">已置顶</button>
+          <button class="status-filter-btn" type="button" data-status="hidden" aria-pressed="false">已隐藏</button>
+          <button class="status-filter-btn" type="button" data-status="tasks" aria-pressed="false">含待办</button>
+        </div>
+        <span class="hub-count" id="hubCountText">0 条</span>
+      </div>
+      <div class="hub-filter-row">
+        <div class="hub-filter-colors" id="hubColorFilters" role="group" aria-label="按颜色筛选">
+          <button class="filter-all-btn active" type="button" data-color="all" aria-pressed="true">全色</button>
+          <button class="filter-swatch swatch-white" type="button" data-color="white" aria-pressed="false" aria-label="经典白" title="经典白"></button>
+          <button class="filter-swatch swatch-yellow" type="button" data-color="yellow" aria-pressed="false" aria-label="暖阳黄" title="暖阳黄"></button>
+          <button class="filter-swatch swatch-pink" type="button" data-color="pink" aria-pressed="false" aria-label="蜜桃粉" title="蜜桃粉"></button>
+          <button class="filter-swatch swatch-blue" type="button" data-color="blue" aria-pressed="false" aria-label="晴空蓝" title="晴空蓝"></button>
+          <button class="filter-swatch swatch-green" type="button" data-color="green" aria-pressed="false" aria-label="薄荷绿" title="薄荷绿"></button>
+          <button class="filter-swatch swatch-purple" type="button" data-color="purple" aria-pressed="false" aria-label="薰衣紫" title="薰衣紫"></button>
+          <button class="filter-swatch swatch-dark" type="button" data-color="dark" aria-pressed="false" aria-label="墨夜深色" title="墨夜深色"></button>
+        </div>
+      </div>
+    </div>
+
+    <main class="hub-list-wrap" id="hubListWrap">
+      <div class="hub-list" id="hubList" role="list" aria-label="便签列表"></div>
+      <div class="hub-empty" id="hubEmptyState" hidden>
+        <p class="hub-empty-msg" id="hubEmptyMsg">未找到匹配的便签</p>
+        <button class="hub-empty-action" id="hubEmptyActionBtn" type="button">用关键词新建便签</button>
+      </div>
+    </main>
+
+    <footer class="hub-footer">
+      <span class="hub-shortcut-hint">↑↓ 选择 · Enter 打开 · Esc 隐藏</span>
+      <span class="hub-shortcut-hint">Ctrl+Alt+K 随时呼出</span>
+    </footer>
+  </div>
+
+  <script src="hubUtils.js"></script>
+  <script src="hub.js"></script>
+</body>
+</html>

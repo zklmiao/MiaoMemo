@@ -126,8 +126,13 @@
 - [ ] **PERF-01 保存协议瘦身**：renderer 每个按键发送完整 `pages` 数组且 `saveChain` 逐个排队；改为 latest-wins 合并，编辑时只发当前页，结构变更才发完整 `pages`。
 - [ ] **PERF-02 几何更新节流**：move/resize 事件每次加锁 + 发 channel；可 100ms 节流。
 - [ ] **WIN-05 窗口管理重构**：用单一线程/命令队列管理创建、关闭、置顶，替代每次 `std::thread::spawn`；`on_page_load` 完成后再 show，减少空白闪烁。
-- [ ] **UX-01 显示所有便签管理**：便签多时不要一次打开几十个窗口，改为列表/分页/聚焦已有窗口。
-- [ ] **UX-02 视觉增强**：深色模式、`prefers-reduced-motion`、菜单主题适配；如需要真亚克力，评估 `window-vibrancy`/`backgroundMaterial`（当前只是半透明 CSS）。
+- [x] **UX-01 显示所有便签管理**：已实现独立 **Note Hub 便签总览与搜索面板**（`src/hub.html`、`src/hub.js`、`src/hubUtils.js`、`src-tauri/src/main.rs` `hub_list_notes`/`hub_open_note`/`hub_delete_note`），支持 `Ctrl+K` / `Ctrl+Alt+K` / 托盘单击唤起、跨页全文检索、颜色过滤与隐藏便签唤醒。
+- [x] **UX-02 视觉增强**：已实现 **Tactile Desk Card 双层材质重设计**、**墨夜深色主题（`dark`）**、`prefers-reduced-motion`、菜单与弹窗全主题适配，以及 **实纸 / 轻透 / 磨砂 3 档不透明度调节**（`src/style.css`、`src/renderer.js`、`src-tauri/src/store.rs`）。
+- [x] **PROD-01 P0–P2 与五大新特性落地**：
+  - 预览划词保护、外链 `http/https` 白名单打开、右键复制本页/清理已完成、关闭键 `×` 去弹窗直隐；
+  - 双击顶栏 36px 卷起（Shade）、删页 5 秒可撤销 Toast、页面目录拖拽与 `Alt+↑/↓` 排序、拆当前页为独立便签；
+  - 全局快捷键（`Ctrl+Alt+M/N/K`）、开机自启动（`tauri-plugin-autostart`）、自定义数据目录（`src-tauri/src/settings.rs`）；
+  - 行内智能微组件（`#1` `@15m`/`@14:30` 行内倒计时、`#2` 代码一键复制胶囊、`#4` 长链接智能缩短胶囊）、`#6` 屏幕边缘磁吸抽屉（26px 垂直书签耳）、`#7` 剪贴板连环收集模式（`src-tauri/src/clipboard.rs` 防自激回环）。
 - [ ] **ENG-01 代码组织**：拆分 `main.rs`（窗口/托盘/命令）与 `store.rs`（模型/持久化/测试）；清理未使用变量和 `deleteNote` 死接口（若 UI-03 不实现）。
 - [ ] **ENG-02 质量门禁**：`cargo clippy -- -D warnings`、`cargo fmt --check`、JS lint、CI（Windows runner）、依赖审计。
 - [ ] **TEST-01 测试补齐**：

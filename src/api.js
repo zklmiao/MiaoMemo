@@ -15,10 +15,25 @@
     noteId: currentNoteId,
     getNoteData: (noteId) => invoke('get_note_data', { noteId: noteId || currentNoteId }),
     updateNote: (noteId, fields) => invoke('update_note', { noteId: noteId || currentNoteId, fields }),
+    setNoteShaded: (noteId, shaded) => invoke('set_note_shaded', { noteId: noteId || currentNoteId, shaded }),
+    detachPageToNote: (noteId, pageIndex) => invoke('detach_page_to_note', { noteId: noteId || currentNoteId, pageIndex }),
+    notifyTimerDue: (noteId, summary) => invoke('notify_timer_due', { noteId: noteId || currentNoteId, summary }),
+    setNoteDockState: (noteId, dockEdge, collapsed) =>
+      invoke('set_note_dock_state', { noteId: noteId || currentNoteId, dockEdge, collapsed }),
+    setClipboardCollector: (noteId, enabled) =>
+      invoke('set_clipboard_collector', { noteId: noteId || currentNoteId, enabled }),
+    ignoreNextClipboardText: (text) => invoke('ignore_next_clipboard_text', { text }),
     createNote: () => invoke('create_note'),
     deleteNote: (noteId) => invoke('delete_note', { noteId: noteId || currentNoteId }),
     closeWindow: (noteId) => invoke('close_window', { noteId: noteId || currentNoteId }),
     quitApp: () => invoke('quit_app'),
+    openExternalUrl: (url) => invoke('open_external_url', { url }),
+    openNoteHub: () => invoke('open_note_hub'),
+    onFocusPage: (handler) => tauri.event.listen('miao-focus-page', (event) => handler(event.payload)),
+    onDockChanged: (handler) => tauri.event.listen('miao-dock-changed', (event) => handler(event.payload)),
+    onDockExpanded: (handler) => tauri.event.listen('miao-dock-expanded', (event) => handler(event.payload)),
+    onClipboardCaptured: (handler) => tauri.event.listen('miao-clipboard-captured', (event) => handler(event.payload)),
+    onCollectorStopped: (handler) => tauri.event.listen('miao-collector-stopped', (event) => handler(event.payload)),
 
     // P0 persistence protocol
     getStoreStatus: () => invoke('get_store_status'),

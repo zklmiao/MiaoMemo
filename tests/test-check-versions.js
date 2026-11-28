@@ -77,7 +77,7 @@ run('缺失 version 字段失败（exit 1）', () => {
 // 对照：真实项目根当前必须一致（防止有人改清单忘了同步）
 run('真实项目根当前一致', () => {
   const out = execFileSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
-  assert.ok(/ok \(\d+\.\d+\.\d+\)/.test(out), `真实清单应通过: ${out}`);
+  assert.ok(/ok \(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\)/.test(out), `真实清单应通过: ${out}`);
 });
 
 if (failed > 0) {

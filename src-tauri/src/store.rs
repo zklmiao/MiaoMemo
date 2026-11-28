@@ -17,11 +17,19 @@ use uuid::Uuid;
 
 pub const DEFAULT_NOTE_WIDTH: f64 = 300.0;
 pub const DEFAULT_NOTE_HEIGHT: f64 = 350.0;
+pub const SHADED_NOTE_HEIGHT: f64 = 36.0;
+pub const MIN_EXPANDED_HEIGHT: f64 = 180.0;
 pub const FLUSH_DELAY_MS: u64 = 250;
+pub const HUB_WINDOW_LABEL: &str = "hub";
 
 const MIN_NOTE_WIDTH: f64 = 100.0;
 const MIN_NOTE_HEIGHT: f64 = 100.0;
-const VALID_COLORS: [&str; 6] = ["white", "yellow", "pink", "blue", "green", "purple"];
+const SHADE_CAPTURE_MIN_HEIGHT: f64 = 120.0;
+const VALID_COLORS: [&str; 7] = [
+    "white", "yellow", "pink", "blue", "green", "purple", "dark",
+];
+const VALID_OPACITY_PRESETS: [&str; 3] = ["solid", "translucent", "frosted"];
+const VALID_DOCK_EDGES: [&str; 2] = ["left", "right"];
 
 /// Payload limits for renderer-supplied note updates. They sit far above
 /// normal sticky-note usage but bound pathological payloads.
@@ -48,23 +56,54 @@ fn validate_update_fields(fields: &UpdateNoteFields) -> bool {
             return false;
         }
     }
+    if let Some(opacity_preset) = &fields.opacity_preset {
+        if !is_valid_opacity_preset(opacity_preset) {
+            return false;
+        }
+    }
+    if let Some(Some(edge)) = &fields.dock_edge {
+        if !is_valid_dock_edge(edge) {
+            return false;
+        }
+    }
     true
 }
 
-const WELCOME_CONTENT: &str = r#"# 欢迎使用 MiaoMemo!
+const WELCOME_CONTENT: &str = r#"轻快桌面悬浮便签，写完即走、实时保存。点击底栏 `1 / 3` 或 `Ctrl+]` 翻页查看完整指南。
 
-这是一款极简风格的 Windows 桌面悬浮亚克力便签。
+## 行内互动（预览态直接点）
+- [ ] **待办清单**：点击选框直接勾选，底栏 SVG 圆环实时统计进度
+- [x] **任务联动计时**：已完成行自动暂停 @15m （取消勾选恢复，双击重置）
+- **代码胶囊**：单击 `Ctrl+K` 一键复制并高亮 `✓`
+- **短链胶囊**：点击 https://github.com/zklmiao/MiaoMemo 安全打开（右键复制完整链接）
 
-**✨ 待办清单 🗒️**
-- [ ] **新增任务**：输入 `- [ ] 任务内容` 即可自动渲染为精美的圆角复选框。
-- [x] **已完成任务**：直接用鼠标点击复选框即可快捷勾选，此条为已完成演示。
+## 卡片基础
+- **编辑 / 预览**：点击正文进入编辑，标题或正文按 `Esc` 退回预览（划词后可直接 `Ctrl+C`）
+- **外观切换**：顶栏左色点选 **7 套主题（含墨夜深色）** 与 **实纸/轻透/磨砂** 3 档透度"#;
 
-**✨ 极简操作：**
-- **拖拽**：按住顶部空白处（拖拽条位置）即可移动便签。
-- **置顶 📌**：点击顶部左侧图钉，锁定便签在最上层。
-- **调色 🎨**：在便签区域内右键，选择“更换主题”即可切换 6 种色系。
-- **自动保存**：写完即走，无需手动保存。
-- **新建 `+`**：点击底部 `+` 即可在桌面新建一个便签。"#;
+const WELCOME_PAGE_2_CONTENT: &str = r#"## 悬浮与收纳
+- **拖拽与贴边**：按住顶栏拖拽；拖至屏幕左右边缘或点 **贴边** 收纳为 `26px` 书签耳
+- **卷起标题条**：双击顶栏或 `Ctrl+Shift+S`（`Alt+↑/↓`）收起为紧凑标题条
+- **始终置顶**：顶栏图钉或 `Ctrl+Shift+P` 锁定在最前；点 `×` 隐藏到系统托盘
+
+## 连环收集 & 多页活页本
+- **剪贴板收集**：开启顶栏收集漏斗，外部 `Ctrl+C` 自动追加到当前页
+- **多页排序**：`Ctrl+T` 新建页、`Ctrl+[/]` 翻页；页目录支持拖拽与 `Alt+↑/↓` 调序
+- **拆页与撤销**：目录或右键可拆分独立便签；删页后 **5 秒内** 可点提示或 `Ctrl+Z` 撤销
+- **右键菜单**：复制本页、一键清理已完成任务、切换主题、删除便签"#;
+
+const WELCOME_PAGE_3_CONTENT: &str = r#"## Note Hub 总览与全局热键
+- `Ctrl+Alt+K` / `Ctrl+K` / 单击托盘：打开 **总览搜索面板**（跨页全文检索、颜色与状态筛选、找回隐藏便签）
+- `Ctrl+Alt+N` / 双击托盘：随时随地新建便签
+- `Ctrl+Alt+M`：一键呼出或隐藏全部便签
+
+## 编辑器快捷键
+- `Ctrl+B` / `Ctrl+I` / `Ctrl+L`：粗体 / 斜体 / 切换 `- [ ] ` 待办行
+- `Tab` / `Shift+Tab`：列表缩进（最多三层）；`Shift+Enter` 项内换行
+
+## 数据安全与多端同步
+- 仅本地保存（250ms 防抖原子写入，异常文件自动保留 `.bak` 备份，支持旧版数据自动迁移）
+- 托盘支持 **开机自启动** 与 **更改数据目录**（指向网盘时请单端串行使用，待同步完成后再打开另一台设备）"#;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Page {
@@ -81,16 +120,220 @@ pub struct Note {
     pub current_page_index: usize,
     #[serde(default = "default_color")]
     pub color: String,
+    #[serde(default = "default_opacity_preset")]
+    pub opacity_preset: String,
     pub x: f64,
     pub y: f64,
     pub width: f64,
     pub height: f64,
     #[serde(default)]
     pub is_pinned: bool,
+    #[serde(default)]
+    pub created_at: Option<u64>,
+    #[serde(default)]
+    pub updated_at: Option<u64>,
+    #[serde(default)]
+    pub is_shaded: bool,
+    #[serde(default)]
+    pub expanded_height: Option<f64>,
+    #[serde(default)]
+    pub dock_edge: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PageSummary {
+    pub title: String,
+    pub content_snippet: String,
+    pub done_tasks: usize,
+    pub total_tasks: usize,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct NoteSummary {
+    pub id: String,
+    pub color: String,
+    pub is_pinned: bool,
+    pub is_shaded: bool,
+    pub is_open: bool,
+    pub page_count: usize,
+    pub updated_at: Option<u64>,
+    pub done_tasks: usize,
+    pub total_tasks: usize,
+    pub pages: Vec<PageSummary>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DetachPageOutcome {
+    pub source_note: Note,
+    pub detached_note: Note,
+}
+
+pub fn count_tasks(text: &str) -> (usize, usize) {
+    let mut total = 0usize;
+    let mut done = 0usize;
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        let Some(after_dash) = trimmed.strip_prefix('-') else {
+            continue;
+        };
+        let bytes = after_dash.trim_start().as_bytes();
+        if bytes.len() >= 3 && bytes[0] == b'[' && bytes[2] == b']' {
+            match bytes[1] {
+                b' ' => total += 1,
+                b'x' | b'X' => {
+                    total += 1;
+                    done += 1;
+                }
+                _ => {}
+            }
+        }
+    }
+    (done, total)
+}
+
+const HUB_SEARCH_CONTENT_MAX_CHARS: usize = 4000;
+
+fn extract_page_snippet(content: &str, lower_query: Option<&str>) -> (String, bool) {
+    let trimmed = content.trim();
+    let Some(q) = lower_query else {
+        return (
+            trimmed.chars().take(HUB_SEARCH_CONTENT_MAX_CHARS).collect(),
+            false,
+        );
+    };
+    let lower_content = trimmed.to_lowercase();
+    let Some(byte_idx) = lower_content.find(q) else {
+        return (
+            trimmed.chars().take(HUB_SEARCH_CONTENT_MAX_CHARS).collect(),
+            false,
+        );
+    };
+    let approx_char = lower_content[..byte_idx].chars().count();
+    let q_chars = q.chars().count();
+    let start_char = if approx_char + q_chars < HUB_SEARCH_CONTENT_MAX_CHARS {
+        0
+    } else {
+        approx_char.saturating_sub(HUB_SEARCH_CONTENT_MAX_CHARS / 3)
+    };
+    let snippet: String = trimmed
+        .chars()
+        .skip(start_char)
+        .take(HUB_SEARCH_CONTENT_MAX_CHARS)
+        .collect();
+    (snippet, true)
+}
+
+pub fn build_note_summaries<F>(notes: &[Note], is_open: F) -> Vec<NoteSummary>
+where
+    F: Fn(&str) -> bool,
+{
+    search_note_summaries(notes, is_open, "")
+}
+
+/// Searches full `page.title` and full `page.content` (not limited to
+/// `HUB_SEARCH_CONTENT_MAX_CHARS`), returning matching summaries with a
+/// match-centered `content_snippet` window for display and highlighting.
+pub fn search_note_summaries<F>(notes: &[Note], is_open: F, query: &str) -> Vec<NoteSummary>
+where
+    F: Fn(&str) -> bool,
+{
+    let normalized_q = query.split_whitespace().collect::<Vec<_>>().join(" ");
+    let lower_q = if normalized_q.is_empty() {
+        None
+    } else {
+        Some(normalized_q.to_lowercase())
+    };
+
+    let mut summaries: Vec<NoteSummary> = notes
+        .iter()
+        .filter_map(|note| {
+            let mut note_done = 0usize;
+            let mut note_total = 0usize;
+            let mut any_page_matched = lower_q.is_none();
+
+            let pages: Vec<PageSummary> = note
+                .pages
+                .iter()
+                .map(|page| {
+                    let (done, total) = count_tasks(&page.content);
+                    note_done += done;
+                    note_total += total;
+                    let title = if !page.title.trim().is_empty() {
+                        page.title.trim().to_string()
+                    } else {
+                        extract_title_from_text(&page.content)
+                    };
+                    let title_matched = lower_q
+                        .as_deref()
+                        .is_some_and(|q| page.title.to_lowercase().contains(q));
+                    let (content_snippet, body_matched) =
+                        extract_page_snippet(&page.content, lower_q.as_deref());
+                    if title_matched || body_matched {
+                        any_page_matched = true;
+                    }
+                    PageSummary {
+                        title,
+                        content_snippet,
+                        done_tasks: done,
+                        total_tasks: total,
+                    }
+                })
+                .collect();
+
+            if !any_page_matched {
+                return None;
+            }
+
+            Some(NoteSummary {
+                id: note.id.clone(),
+                color: note.color.clone(),
+                is_pinned: note.is_pinned,
+                is_shaded: note.is_shaded,
+                is_open: is_open(&note.id),
+                page_count: pages.len(),
+                updated_at: note.updated_at,
+                done_tasks: note_done,
+                total_tasks: note_total,
+                pages,
+            })
+        })
+        .collect();
+
+    summaries.sort_by(|a, b| {
+        b.is_pinned
+            .cmp(&a.is_pinned)
+            .then_with(|| b.updated_at.unwrap_or(0).cmp(&a.updated_at.unwrap_or(0)))
+            .then_with(|| a.id.cmp(&b.id))
+    });
+
+    summaries
 }
 
 fn default_color() -> String {
     "white".to_string()
+}
+
+pub fn default_opacity_preset() -> String {
+    "solid".to_string()
+}
+
+pub fn is_valid_opacity_preset(preset: &str) -> bool {
+    VALID_OPACITY_PRESETS.contains(&preset)
+}
+
+pub fn is_valid_dock_edge(edge: &str) -> bool {
+    VALID_DOCK_EDGES.contains(&edge)
+}
+
+fn deserialize_optional_nullable<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: serde::Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    serde::Deserialize::deserialize(deserializer).map(Some)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -128,7 +371,12 @@ pub struct UpdateNoteFields {
     pub pages: Option<Vec<Page>>,
     pub current_page_index: Option<usize>,
     pub color: Option<String>,
+    pub opacity_preset: Option<String>,
     pub is_pinned: Option<bool>,
+    pub is_shaded: Option<bool>,
+    pub expanded_height: Option<f64>,
+    #[serde(default, deserialize_with = "deserialize_optional_nullable")]
+    pub dock_edge: Option<Option<String>>,
 }
 
 #[derive(Debug)]
@@ -149,12 +397,18 @@ struct RawNote {
     pages: Option<Vec<RawPage>>,
     current_page_index: Option<usize>,
     color: Option<String>,
+    opacity_preset: Option<String>,
     x: Option<f64>,
     y: Option<f64>,
     width: Option<f64>,
     height: Option<f64>,
     is_pinned: Option<bool>,
     is_collapsed: Option<bool>,
+    created_at: Option<u64>,
+    updated_at: Option<u64>,
+    is_shaded: Option<bool>,
+    expanded_height: Option<f64>,
+    dock_edge: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -212,6 +466,15 @@ impl RawNote {
             }
         };
 
+        let opacity_preset = match self.opacity_preset {
+            Some(preset) if is_valid_opacity_preset(&preset) => preset,
+            Some(_) => {
+                changed = true;
+                default_opacity_preset()
+            }
+            None => default_opacity_preset(),
+        };
+
         let (x, x_changed) = sanitize_coordinate(self.x);
         let (y, y_changed) = sanitize_coordinate(self.y);
         let (width, width_changed) =
@@ -221,6 +484,24 @@ impl RawNote {
         changed |= x_changed || y_changed || width_changed || height_changed;
 
         let is_pinned = self.is_pinned.unwrap_or(false);
+        let is_shaded = self.is_shaded.unwrap_or(false);
+        let expanded_height = match self.expanded_height {
+            Some(value) if value.is_finite() && value >= MIN_EXPANDED_HEIGHT => Some(value),
+            Some(_) => {
+                changed = true;
+                None
+            }
+            None => None,
+        };
+
+        let dock_edge = match self.dock_edge {
+            Some(edge) if is_valid_dock_edge(&edge) => Some(edge),
+            Some(_) => {
+                changed = true;
+                None
+            }
+            None => None,
+        };
 
         (
             Note {
@@ -228,15 +509,25 @@ impl RawNote {
                 pages,
                 current_page_index,
                 color,
+                opacity_preset,
                 x,
                 y,
                 width,
                 height,
                 is_pinned,
+                created_at: self.created_at,
+                updated_at: self.updated_at,
+                is_shaded,
+                expanded_height,
+                dock_edge,
             },
             changed,
         )
     }
+}
+
+pub fn valid_expanded_height(value: Option<f64>) -> Option<f64> {
+    value.filter(|h| h.is_finite() && *h >= MIN_EXPANDED_HEIGHT)
 }
 
 fn sanitize_coordinate(value: Option<f64>) -> (f64, bool) {
@@ -255,14 +546,15 @@ fn sanitize_dimension(value: Option<f64>, fallback: f64, minimum: f64) -> (f64, 
     }
 }
 
-fn is_valid_color(color: &str) -> bool {
+pub fn is_valid_color(color: &str) -> bool {
     VALID_COLORS.contains(&color)
 }
 
-/// Window labels (and therefore note ids) must be safe for Tauri. Legacy ids
-/// match this already; anything else is regenerated during migration.
-fn is_valid_note_id(id: &str) -> bool {
+/// Window labels (and therefore note ids) must be safe for Tauri and must not
+/// collide with reserved window labels like `"hub"`.
+pub fn is_valid_note_id(id: &str) -> bool {
     !id.is_empty()
+        && id != HUB_WINDOW_LABEL
         && id.len() <= 120
         && id
             .chars()
@@ -288,7 +580,7 @@ pub fn extract_title_from_text(text: &str) -> String {
 
     let mut current = line.to_string();
     for _ in 0..3 {
-        let next = strip_trailing_markers(&strip_leading_markers(&current)).to_string();
+        let next = strip_trailing_markers(strip_leading_markers(&current)).to_string();
         if next == current {
             break;
         }
@@ -368,6 +660,7 @@ pub fn make_note_id() -> String {
 }
 
 pub fn create_default_note(id: String, x: f64, y: f64) -> Note {
+    let now = now_millis();
     Note {
         id,
         pages: vec![Page {
@@ -376,28 +669,51 @@ pub fn create_default_note(id: String, x: f64, y: f64) -> Note {
         }],
         current_page_index: 0,
         color: default_color(),
+        opacity_preset: default_opacity_preset(),
         x,
         y,
         width: DEFAULT_NOTE_WIDTH,
         height: DEFAULT_NOTE_HEIGHT,
         is_pinned: false,
+        created_at: Some(now),
+        updated_at: Some(now),
+        is_shaded: false,
+        expanded_height: None,
+        dock_edge: None,
     }
 }
 
 pub fn welcome_note(id: String, x: f64, y: f64) -> Note {
+    let now = now_millis();
     Note {
         id,
-        pages: vec![Page {
-            title: "欢迎使用 MiaoMemo!".to_string(),
-            content: WELCOME_CONTENT.to_string(),
-        }],
+        pages: vec![
+            Page {
+                title: "欢迎使用 MiaoMemo!".to_string(),
+                content: WELCOME_CONTENT.to_string(),
+            },
+            Page {
+                title: "窗口与多页管理".to_string(),
+                content: WELCOME_PAGE_2_CONTENT.to_string(),
+            },
+            Page {
+                title: "总览搜索与快捷键".to_string(),
+                content: WELCOME_PAGE_3_CONTENT.to_string(),
+            },
+        ],
         current_page_index: 0,
         color: default_color(),
+        opacity_preset: default_opacity_preset(),
         x,
         y,
         width: DEFAULT_NOTE_WIDTH,
         height: DEFAULT_NOTE_HEIGHT,
         is_pinned: false,
+        created_at: Some(now),
+        updated_at: Some(now),
+        is_shaded: false,
+        expanded_height: None,
+        dock_edge: None,
     }
 }
 
@@ -622,9 +938,11 @@ pub fn load_db_from_disk(path: &Path) -> LoadOutcome {
         };
     };
 
-    let mut db = Db::default();
     // 文件自带的版本号先落进内存库：0/缺失 = 旧版，随后统一升级。
-    db.schema_version = file_schema_version;
+    let mut db = Db {
+        schema_version: file_schema_version,
+        ..Default::default()
+    };
     let mut needs_save = false;
     let mut skipped_notes = 0;
 
@@ -693,14 +1011,20 @@ pub fn load_db_from_disk(path: &Path) -> LoadOutcome {
 }
 
 struct Inner {
+    path: PathBuf,
     db: Db,
     dirty: bool,
     generation: u64,
     read_only: bool,
+    frozen: bool,
     degraded: bool,
     last_success: Option<SystemTime>,
     last_error: Option<String>,
     retry_count: u32,
+}
+
+fn is_writable_locked(inner: &Inner) -> bool {
+    !inner.read_only && !inner.frozen
 }
 
 /// 锁中毒恢复：另一线程在持锁期间 panic 会毒化 Mutex，但受保护的数据本身
@@ -712,7 +1036,6 @@ fn lock_inner(inner: &Mutex<Inner>) -> std::sync::MutexGuard<'_, Inner> {
 }
 
 pub struct Store {
-    path: PathBuf,
     inner: Arc<Mutex<Inner>>,
     tx: mpsc::Sender<u64>,
     health_tx: Option<mpsc::Sender<StoreHealth>>,
@@ -725,6 +1048,10 @@ fn backoff_delay(attempt: u32) -> Duration {
     Duration::from_millis(BACKOFF_MS[index])
 }
 
+fn now_millis() -> u64 {
+    millis_since_epoch(SystemTime::now())
+}
+
 fn millis_since_epoch(time: SystemTime) -> u64 {
     time.duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -734,7 +1061,7 @@ fn millis_since_epoch(time: SystemTime) -> u64 {
 fn health_snapshot(inner: &Inner) -> StoreHealth {
     StoreHealth {
         dirty: inner.dirty,
-        read_only: inner.read_only,
+        read_only: inner.read_only || inner.frozen,
         degraded: inner.degraded,
         last_success: inner.last_success.map(millis_since_epoch),
         last_error: inner.last_error.clone(),
@@ -762,10 +1089,12 @@ impl Store {
     ) -> (Self, LoadOutcome) {
         let read_only = !outcome.safe_to_write;
         let inner = Arc::new(Mutex::new(Inner {
+            path,
             db: outcome.db.clone(),
             dirty: outcome.needs_save,
             generation: 0,
             read_only,
+            frozen: false,
             degraded: false,
             last_success: None,
             last_error: outcome.read_error.clone(),
@@ -774,7 +1103,6 @@ impl Store {
 
         let (tx, rx) = mpsc::channel::<u64>();
         let worker_inner = Arc::clone(&inner);
-        let worker_path = path.clone();
         let worker_health_tx = health_tx.clone();
 
         thread::Builder::new()
@@ -789,17 +1117,24 @@ impl Store {
                     }
 
                     let mut guard = lock_inner(&worker_inner);
-                    if guard.generation != generation || !guard.dirty || guard.read_only {
+                    if guard.generation != generation
+                        || !guard.dirty
+                        || !is_writable_locked(&guard)
+                    {
                         continue;
                     }
 
                     let mut attempt = 0u32;
                     loop {
-                        if guard.generation != generation || !guard.dirty {
+                        if guard.generation != generation
+                            || !guard.dirty
+                            || !is_writable_locked(&guard)
+                        {
                             break;
                         }
 
-                        match write_db(&worker_path, &guard.db) {
+                        let target_path = guard.path.clone();
+                        match write_db(&target_path, &guard.db) {
                             Ok(()) => {
                                 guard.dirty = false;
                                 guard.last_success = Some(SystemTime::now());
@@ -824,7 +1159,10 @@ impl Store {
                                 publish_health(&worker_health_tx, health);
                                 thread::sleep(delay);
                                 guard = lock_inner(&worker_inner);
-                                if guard.generation != generation || !guard.dirty {
+                                if guard.generation != generation
+                                    || !guard.dirty
+                                    || !is_writable_locked(&guard)
+                                {
                                     break;
                                 }
                             }
@@ -836,7 +1174,6 @@ impl Store {
 
         (
             Self {
-                path,
                 inner,
                 tx,
                 health_tx,
@@ -851,6 +1188,23 @@ impl Store {
                 safe_to_write: outcome.safe_to_write,
             },
         )
+    }
+
+    pub fn from_read_error(
+        path: PathBuf,
+        error: String,
+        health_tx: Option<mpsc::Sender<StoreHealth>>,
+    ) -> Self {
+        let outcome = LoadOutcome {
+            db: Db::default(),
+            needs_save: false,
+            skipped_notes: 0,
+            repaired_ids: 0,
+            backup_path: None,
+            read_error: Some(error),
+            safe_to_write: false,
+        };
+        Self::from_outcome(path, outcome, health_tx).0
     }
 
     /// 通知后台写入线程。通道已关闭（worker panic/退出）时计划写入会静默
@@ -877,7 +1231,7 @@ impl Store {
     pub fn schedule(&self) {
         let (generation, became_dirty) = {
             let mut guard = lock_inner(&self.inner);
-            if guard.read_only {
+            if !is_writable_locked(&guard) {
                 return;
             }
             let became_dirty = !guard.dirty;
@@ -901,11 +1255,12 @@ impl Store {
             self.publish_health_snapshot(health);
             return Err(error);
         }
-        if !guard.dirty {
+        if guard.frozen || !guard.dirty {
             return Ok(false);
         }
 
-        match write_db(&self.path, &guard.db) {
+        let target_path = guard.path.clone();
+        match write_db(&target_path, &guard.db) {
             Ok(()) => {
                 guard.dirty = false;
                 guard.last_success = Some(SystemTime::now());
@@ -927,6 +1282,50 @@ impl Store {
         }
     }
 
+    /// Atomically flushes any pending changes to the active database and freezes
+    /// the store against subsequent edits while a data-directory cutover completes.
+    pub fn flush_and_freeze(&self) -> io::Result<()> {
+        let mut guard = lock_inner(&self.inner);
+        if guard.read_only {
+            return Err(io::Error::other("notes database is read-only"));
+        }
+        if guard.dirty {
+            let target_path = guard.path.clone();
+            match write_db(&target_path, &guard.db) {
+                Ok(()) => {
+                    guard.dirty = false;
+                    guard.last_success = Some(SystemTime::now());
+                    guard.last_error = None;
+                    guard.retry_count = 0;
+                }
+                Err(error) => {
+                    guard.retry_count = guard.retry_count.saturating_add(1);
+                    guard.last_error = Some(error.to_string());
+                    let health = health_snapshot(&guard);
+                    drop(guard);
+                    self.publish_health_snapshot(health);
+                    return Err(error);
+                }
+            }
+        }
+        guard.frozen = true;
+        let health = health_snapshot(&guard);
+        drop(guard);
+        self.publish_health_snapshot(health);
+        Ok(())
+    }
+
+    pub fn unfreeze(&self) {
+        let mut guard = lock_inner(&self.inner);
+        if !guard.frozen {
+            return;
+        }
+        guard.frozen = false;
+        let health = health_snapshot(&guard);
+        drop(guard);
+        self.publish_health_snapshot(health);
+    }
+
     pub fn health(&self) -> StoreHealth {
         let guard = lock_inner(&self.inner);
         health_snapshot(&guard)
@@ -936,9 +1335,19 @@ impl Store {
     /// worker. On success the in-memory database is replaced and the caller can
     /// resume migration/window creation. On failure the store stays read-only.
     pub fn reload_from_disk(&self) -> LoadOutcome {
-        let outcome = load_db_from_disk(&self.path);
+        let current_path = {
+            let guard = lock_inner(&self.inner);
+            guard.path.clone()
+        };
+        self.reload_from_path(current_path)
+    }
+
+    pub fn reload_from_path(&self, new_path: PathBuf) -> LoadOutcome {
+        let outcome = load_db_from_disk(&new_path);
         let generation = {
             let mut guard = lock_inner(&self.inner);
+            guard.path = new_path;
+            guard.frozen = false;
             guard.read_only = !outcome.safe_to_write;
             guard.last_error = outcome.read_error.clone();
             if outcome.safe_to_write {
@@ -978,20 +1387,27 @@ impl Store {
         guard.db.notes.clone()
     }
 
-    pub fn add_note(&self, note: Note) {
+    pub fn add_note(&self, note: Note) -> bool {
         let generation = {
             let mut guard = lock_inner(&self.inner);
+            if !is_writable_locked(&guard) {
+                return false;
+            }
             guard.db.notes.push(note);
             guard.dirty = true;
             guard.generation += 1;
             guard.generation
         };
         self.send_generation(generation);
+        true
     }
 
     pub fn remove_note(&self, id: &str) -> bool {
         let generation = {
             let mut guard = lock_inner(&self.inner);
+            if !is_writable_locked(&guard) {
+                return false;
+            }
             let before = guard.db.notes.len();
             guard.db.notes.retain(|note| note.id != id);
             if guard.db.notes.len() == before {
@@ -1007,6 +1423,9 @@ impl Store {
 
     pub fn remove_if_empty(&self, id: &str) -> bool {
         let mut guard = lock_inner(&self.inner);
+        if !is_writable_locked(&guard) {
+            return false;
+        }
         let Some(note) = guard.db.notes.iter().find(|note| note.id == id) else {
             return false;
         };
@@ -1028,6 +1447,9 @@ impl Store {
         }
         let (snapshot, generation) = {
             let mut guard = lock_inner(&self.inner);
+            if !is_writable_locked(&guard) {
+                return None;
+            }
             let note = guard.db.notes.iter_mut().find(|note| note.id == id)?;
 
             if let Some(pages) = &fields.pages {
@@ -1049,8 +1471,174 @@ impl Store {
                 }
             }
 
+            if let Some(opacity_preset) = &fields.opacity_preset {
+                if is_valid_opacity_preset(opacity_preset) {
+                    note.opacity_preset = opacity_preset.clone();
+                }
+            }
+
             if let Some(is_pinned) = fields.is_pinned {
                 note.is_pinned = is_pinned;
+            }
+
+            if let Some(is_shaded) = fields.is_shaded {
+                note.is_shaded = is_shaded;
+            }
+
+            if let Some(expanded_height) = fields.expanded_height {
+                note.expanded_height = valid_expanded_height(Some(expanded_height));
+            }
+
+            if let Some(dock_edge) = &fields.dock_edge {
+                match dock_edge {
+                    Some(edge) if is_valid_dock_edge(edge) => {
+                        note.dock_edge = Some(edge.clone());
+                    }
+                    None => {
+                        note.dock_edge = None;
+                    }
+                    _ => {}
+                }
+            }
+
+            if fields.pages.is_some()
+                || fields.color.is_some()
+                || fields.opacity_preset.is_some()
+                || fields.is_pinned.is_some()
+            {
+                note.updated_at = Some(now_millis());
+            }
+
+            let snapshot = note.clone();
+            guard.dirty = true;
+            guard.generation += 1;
+            (snapshot, guard.generation)
+        };
+
+        self.send_generation(generation);
+        Some(snapshot)
+    }
+
+    #[cfg(test)]
+    pub fn detach_page(
+        &self,
+        id: &str,
+        page_index: usize,
+        new_x: f64,
+        new_y: f64,
+    ) -> Result<Note, String> {
+        self.detach_page_with_source(id, page_index, new_x, new_y)
+            .map(|outcome| outcome.detached_note)
+    }
+
+    pub fn detach_page_with_source(
+        &self,
+        id: &str,
+        page_index: usize,
+        new_x: f64,
+        new_y: f64,
+    ) -> Result<DetachPageOutcome, String> {
+        let (outcome, generation) = {
+            let mut guard = lock_inner(&self.inner);
+            if !is_writable_locked(&guard) {
+                return Err("notes database is read-only".to_string());
+            }
+
+            let Some(pos) = guard.db.notes.iter().position(|note| note.id == id) else {
+                return Err("note not found".to_string());
+            };
+
+            let page_count = guard.db.notes[pos].pages.len();
+            if page_count <= 1 {
+                return Err("cannot detach the only page".to_string());
+            }
+            if page_index >= page_count {
+                return Err("page index out of bounds".to_string());
+            }
+
+            let new_id = loop {
+                let candidate = make_note_id();
+                if !guard.db.notes.iter().any(|note| note.id == candidate) {
+                    break candidate;
+                }
+            };
+
+            let now = now_millis();
+            let detached_page = guard.db.notes[pos].pages.remove(page_index);
+            let max_index = guard.db.notes[pos].pages.len().saturating_sub(1);
+            if guard.db.notes[pos].current_page_index > max_index {
+                guard.db.notes[pos].current_page_index = max_index;
+            }
+            guard.db.notes[pos].updated_at = Some(now);
+
+            let color = guard.db.notes[pos].color.clone();
+            let opacity_preset = guard.db.notes[pos].opacity_preset.clone();
+            let source_note = guard.db.notes[pos].clone();
+            let safe_x = if new_x.is_finite() { new_x } else { 50.0 };
+            let safe_y = if new_y.is_finite() { new_y } else { 50.0 };
+
+            let detached_note = Note {
+                id: new_id,
+                pages: vec![detached_page],
+                current_page_index: 0,
+                color,
+                opacity_preset,
+                x: safe_x,
+                y: safe_y,
+                width: DEFAULT_NOTE_WIDTH,
+                height: DEFAULT_NOTE_HEIGHT,
+                is_pinned: false,
+                created_at: Some(now),
+                updated_at: Some(now),
+                is_shaded: false,
+                expanded_height: None,
+                dock_edge: None,
+            };
+
+            guard.db.notes.push(detached_note.clone());
+            guard.dirty = true;
+            guard.generation += 1;
+            (
+                DetachPageOutcome {
+                    source_note,
+                    detached_note,
+                },
+                guard.generation,
+            )
+        };
+
+        self.send_generation(generation);
+        Ok(outcome)
+    }
+
+    pub fn set_note_shaded(
+        &self,
+        id: &str,
+        shaded: bool,
+        current_height: Option<f64>,
+    ) -> Option<Note> {
+        let (snapshot, generation) = {
+            let mut guard = lock_inner(&self.inner);
+            if !is_writable_locked(&guard) {
+                return None;
+            }
+            let note = guard.db.notes.iter_mut().find(|note| note.id == id)?;
+
+            if shaded {
+                if !note.is_shaded {
+                    let candidate = current_height.unwrap_or(note.height);
+                    if candidate.is_finite() && candidate >= SHADE_CAPTURE_MIN_HEIGHT {
+                        note.expanded_height = Some(candidate.max(MIN_EXPANDED_HEIGHT));
+                    } else if valid_expanded_height(note.expanded_height).is_none() {
+                        note.expanded_height = valid_expanded_height(Some(note.height));
+                    }
+                    note.is_shaded = true;
+                }
+            } else {
+                let restored = valid_expanded_height(note.expanded_height).unwrap_or(DEFAULT_NOTE_HEIGHT);
+                note.height = restored;
+                note.expanded_height = None;
+                note.is_shaded = false;
             }
 
             let snapshot = note.clone();
@@ -1072,6 +1660,9 @@ impl Store {
         height: Option<f64>,
     ) -> bool {
         let mut guard = lock_inner(&self.inner);
+        if !is_writable_locked(&guard) {
+            return false;
+        }
         let Some(note) = guard.db.notes.iter_mut().find(|note| note.id == id) else {
             return false;
         };
@@ -1089,16 +1680,18 @@ impl Store {
                 changed = true;
             }
         }
-        if let Some(value) = width {
-            if value.is_finite() && value >= MIN_NOTE_WIDTH && note.width != value {
-                note.width = value;
-                changed = true;
+        if !note.is_shaded {
+            if let Some(value) = width {
+                if value.is_finite() && value >= MIN_NOTE_WIDTH && note.width != value {
+                    note.width = value;
+                    changed = true;
+                }
             }
-        }
-        if let Some(value) = height {
-            if value.is_finite() && value >= MIN_NOTE_HEIGHT && note.height != value {
-                note.height = value;
-                changed = true;
+            if let Some(value) = height {
+                if value.is_finite() && value >= MIN_NOTE_HEIGHT && note.height != value {
+                    note.height = value;
+                    changed = true;
+                }
             }
         }
 
@@ -1117,7 +1710,7 @@ impl Store {
     pub fn migrate(&self, x: f64, y: f64) -> bool {
         let generation = {
             let mut guard = lock_inner(&self.inner);
-            if guard.read_only {
+            if !is_writable_locked(&guard) {
                 return false;
             }
             if !migrate_db(&mut guard.db, x, y) {
@@ -1173,11 +1766,17 @@ mod tests {
             }],
             current_page_index: 0,
             color: "white".to_string(),
+            opacity_preset: default_opacity_preset(),
             x: 10.0,
             y: 20.0,
             width: DEFAULT_NOTE_WIDTH,
             height: DEFAULT_NOTE_HEIGHT,
             is_pinned: false,
+            created_at: None,
+            updated_at: None,
+            is_shaded: false,
+            expanded_height: None,
+            dock_edge: None,
         }
     }
 
@@ -1246,6 +1845,16 @@ mod tests {
         assert!(migrate_db(&mut db, 100.0, 100.0));
         assert_eq!(db.notes.len(), 1);
         assert!(db.notes[0].pages[0].title.contains("欢迎使用"));
+        assert_eq!(db.notes[0].pages.len(), 3);
+        let combined: String = db.notes[0]
+            .pages
+            .iter()
+            .map(|p| p.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(combined.contains("@15m"));
+        assert!(combined.contains("Note Hub"));
+        assert!(combined.contains("剪贴板收集"));
     }
 
     #[test]
@@ -1728,12 +2337,13 @@ mod tests {
         drop(rx); // 模拟 worker 线程死亡 / 通道关闭
 
         let store = Store {
-            path: path.clone(),
             inner: Arc::new(Mutex::new(Inner {
+                path: path.clone(),
                 db: Db::default(),
                 dirty: false,
                 generation: 0,
                 read_only: false,
+                frozen: false,
                 degraded: false,
                 last_success: None,
                 last_error: None,
@@ -1803,5 +2413,433 @@ mod tests {
             "current example must load without rewrite"
         );
         assert_eq!(outcome.db.notes[0].pages[0].title, "标题");
+    }
+
+    #[test]
+    fn legacy_notes_without_timestamps_or_shade_fields_load_cleanly() {
+        let temp = TempDir::new();
+        let path = temp.db_path();
+        fs::write(
+            &path,
+            r#"{"schemaVersion":1,"notes":[{"id":"old-v1","pages":[{"title":"T","content":"C"}],"currentPageIndex":0,"color":"blue","x":10.0,"y":20.0,"width":300.0,"height":350.0,"isPinned":true}]}"#,
+        )
+        .unwrap();
+
+        let outcome = load_db_from_disk(&path);
+        assert!(outcome.safe_to_write);
+        assert!(!outcome.needs_save);
+        let loaded = &outcome.db.notes[0];
+        assert!(!loaded.is_shaded);
+        assert_eq!(loaded.created_at, None);
+        assert_eq!(loaded.updated_at, None);
+        assert_eq!(loaded.expanded_height, None);
+    }
+
+    #[test]
+    fn new_notes_populate_timestamps_and_update_note_bumps_updated_at() {
+        let temp = TempDir::new();
+        let path = temp.db_path();
+        let (store, _outcome) = Store::load(path.clone());
+
+        let created = create_default_note("timed-note".to_string(), 10.0, 20.0);
+        let created_at = created.created_at.expect("created_at should be set");
+        let initial_updated_at = created.updated_at.expect("updated_at should be set");
+        assert!(initial_updated_at >= created_at);
+        assert!(!created.is_shaded);
+
+        store.add_note(created);
+        thread::sleep(Duration::from_millis(5));
+        let updated = store
+            .update_note(
+                "timed-note",
+                &UpdateNoteFields {
+                    color: Some("yellow".to_string()),
+                    ..UpdateNoteFields::default()
+                },
+            )
+            .unwrap();
+        let next_updated_at = updated.updated_at.expect("updated_at after update");
+        assert!(next_updated_at >= created_at);
+        assert!(next_updated_at >= initial_updated_at);
+
+        store.flush_now().unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        let db: Db = serde_json::from_str(&raw).unwrap();
+        let stored = db.notes.iter().find(|n| n.id == "timed-note").unwrap();
+        assert_eq!(stored.created_at, Some(created_at));
+        assert_eq!(stored.updated_at, Some(next_updated_at));
+    }
+
+    #[test]
+    fn shaded_note_preserves_expanded_height_across_geometry_updates() {
+        let temp = TempDir::new();
+        let path = temp.db_path();
+        let (store, _outcome) = Store::load(path.clone());
+        store.add_note(Note {
+            height: 410.0,
+            ..note("shade-me", "body")
+        });
+
+        let shaded = store.set_note_shaded("shade-me", true, Some(410.0)).unwrap();
+        assert!(shaded.is_shaded);
+        assert_eq!(shaded.expanded_height, Some(410.0));
+        assert_eq!(shaded.height, 410.0);
+
+        // Position moves still persist, while shaded height/width updates must not corrupt expandedHeight.
+        assert!(store.update_geometry("shade-me", Some(42.0), Some(84.0), Some(320.0), Some(36.0)));
+        assert!(!store.update_geometry("shade-me", None, None, Some(320.0), Some(200.0)));
+
+        store.flush_now().unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        let db: Db = serde_json::from_str(&raw).unwrap();
+        let stored = db.notes.iter().find(|n| n.id == "shade-me").unwrap();
+        assert!(stored.is_shaded);
+        assert_eq!(stored.expanded_height, Some(410.0));
+        assert_eq!(stored.height, 410.0);
+        assert_eq!(stored.x, 42.0);
+        assert_eq!(stored.y, 84.0);
+
+        let unshaded = store.set_note_shaded("shade-me", false, None).unwrap();
+        assert!(!unshaded.is_shaded);
+        assert_eq!(unshaded.height, 410.0);
+        assert_eq!(unshaded.expanded_height, None);
+
+        // Invalid/too-small expandedHeight falls back to DEFAULT_NOTE_HEIGHT.
+        store.update_note(
+            "shade-me",
+            &UpdateNoteFields {
+                is_shaded: Some(true),
+                expanded_height: Some(100.0),
+                ..UpdateNoteFields::default()
+            },
+        );
+        let fallback = store.set_note_shaded("shade-me", false, None).unwrap();
+        assert!(!fallback.is_shaded);
+        assert_eq!(fallback.height, DEFAULT_NOTE_HEIGHT);
+    }
+
+    #[test]
+    fn note_summaries_sort_pinned_first_then_updated_desc_and_count_tasks() {
+        let notes = vec![
+            Note {
+                id: "note-old".to_string(),
+                updated_at: Some(100),
+                is_pinned: false,
+                pages: vec![Page {
+                    title: String::new(),
+                    content: "# 老笔记\n- [x] done\n- [ ] todo".to_string(),
+                }],
+                ..note("note-old", "")
+            },
+            Note {
+                id: "note-new".to_string(),
+                updated_at: Some(500),
+                is_pinned: false,
+                pages: vec![
+                    Page {
+                        title: "第一页".to_string(),
+                        content: "- [x] 1".to_string(),
+                    },
+                    Page {
+                        title: String::new(),
+                        content: "第二页正文\n- [ ] 2\n- [X] 3".to_string(),
+                    },
+                ],
+                ..note("note-new", "")
+            },
+            Note {
+                id: "note-pinned".to_string(),
+                updated_at: Some(200),
+                is_pinned: true,
+                pages: vec![Page {
+                    title: "置顶".to_string(),
+                    content: "内容".to_string(),
+                }],
+                ..note("note-pinned", "")
+            },
+        ];
+
+        let summaries = build_note_summaries(&notes, |id| id == "note-new");
+        let ids: Vec<&str> = summaries.iter().map(|s| s.id.as_str()).collect();
+        assert_eq!(ids, vec!["note-pinned", "note-new", "note-old"]);
+
+        let multi = summaries.iter().find(|s| s.id == "note-new").unwrap();
+        assert!(multi.is_open);
+        assert_eq!(multi.page_count, 2);
+        assert_eq!(multi.done_tasks, 2);
+        assert_eq!(multi.total_tasks, 3);
+        assert_eq!(multi.pages[0].title, "第一页");
+        assert_eq!(multi.pages[1].title, "第二页正文");
+    }
+
+    #[test]
+    fn is_note_label_collision_is_prevented() {
+        for _ in 0..100 {
+            let id = make_note_id();
+            assert!(id.starts_with("note-"), "unexpected id prefix: {id}");
+            assert_ne!(id, HUB_WINDOW_LABEL);
+            assert!(is_valid_note_id(&id));
+        }
+        assert!(!is_valid_note_id(HUB_WINDOW_LABEL));
+    }
+
+    #[test]
+    fn opacity_preset_accepts_valid_and_rejects_invalid() {
+        let temp = TempDir::new();
+        let path = temp.db_path();
+        let (store, _outcome) = Store::load(path.clone());
+        store.add_note(note("opac", "body"));
+
+        for preset in ["solid", "translucent", "frosted"] {
+            let updated = store
+                .update_note(
+                    "opac",
+                    &UpdateNoteFields {
+                        opacity_preset: Some(preset.to_string()),
+                        ..UpdateNoteFields::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(updated.opacity_preset, preset);
+        }
+
+        let rejected = store.update_note(
+            "opac",
+            &UpdateNoteFields {
+                opacity_preset: Some("glass".to_string()),
+                ..UpdateNoteFields::default()
+            },
+        );
+        assert!(rejected.is_none());
+
+        store.flush_now().unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        let db: Db = serde_json::from_str(&raw).unwrap();
+        let stored = db.notes.iter().find(|n| n.id == "opac").unwrap();
+        assert_eq!(stored.opacity_preset, "frosted");
+    }
+
+    #[test]
+    fn legacy_note_without_opacity_preset_defaults_to_solid() {
+        let temp = TempDir::new();
+        let path = temp.db_path();
+        fs::write(
+            &path,
+            r#"{"schemaVersion":1,"notes":[{"id":"old-op","pages":[{"title":"T","content":"C"}],"currentPageIndex":0,"color":"white","x":10.0,"y":20.0,"width":300.0,"height":350.0,"isPinned":false}]}"#,
+        )
+        .unwrap();
+
+        let outcome = load_db_from_disk(&path);
+        assert!(outcome.safe_to_write);
+        assert!(!outcome.needs_save);
+        assert_eq!(outcome.db.notes[0].opacity_preset, "solid");
+
+        // Invalid opacityPreset in file is repaired back to "solid".
+        fs::write(
+            &path,
+            r#"{"schemaVersion":1,"notes":[{"id":"bad-op","pages":[{"title":"T","content":"C"}],"currentPageIndex":0,"color":"white","opacityPreset":"invalid","x":10.0,"y":20.0,"width":300.0,"height":350.0,"isPinned":false}]}"#,
+        )
+        .unwrap();
+        let outcome = load_db_from_disk(&path);
+        assert!(outcome.safe_to_write);
+        assert!(outcome.needs_save);
+        assert_eq!(outcome.db.notes[0].opacity_preset, "solid");
+    }
+
+    #[test]
+    fn detach_page_splits_atomically_and_rejects_single_page() {
+        let temp = TempDir::new();
+        let path = temp.db_path();
+        let (store, _outcome) = Store::load(path.clone());
+        store.add_note(Note {
+            id: "src-multi".to_string(),
+            pages: vec![
+                Page {
+                    title: "第一页".to_string(),
+                    content: "内容 1".to_string(),
+                },
+                Page {
+                    title: "第二页".to_string(),
+                    content: "内容 2".to_string(),
+                },
+                Page {
+                    title: "第三页".to_string(),
+                    content: "内容 3".to_string(),
+                },
+            ],
+            current_page_index: 2,
+            color: "blue".to_string(),
+            opacity_preset: "translucent".to_string(),
+            ..note("src-multi", "")
+        });
+
+        // Out-of-bounds index is rejected without mutation.
+        assert!(store.detach_page("src-multi", 5, 100.0, 120.0).is_err());
+
+        // Detaching the last page clamps current_page_index from 2 -> 1.
+        let detached = store.detach_page("src-multi", 2, 130.0, 140.0).unwrap();
+        assert_ne!(detached.id, "src-multi");
+        assert_eq!(detached.color, "blue");
+        assert_eq!(detached.opacity_preset, "translucent");
+        assert_eq!(detached.pages.len(), 1);
+        assert_eq!(detached.pages[0].title, "第三页");
+        assert_eq!(detached.pages[0].content, "内容 3");
+        assert_eq!(detached.x, 130.0);
+        assert_eq!(detached.y, 140.0);
+
+        let src = store.get_note("src-multi").unwrap();
+        assert_eq!(src.pages.len(), 2);
+        assert_eq!(src.current_page_index, 1);
+
+        // Detach remaining second page -> now single page left.
+        let second = store.detach_page("src-multi", 1, 160.0, 170.0).unwrap();
+        assert_eq!(second.pages[0].title, "第二页");
+
+        // Single-page note refuses detach.
+        assert!(store.detach_page("src-multi", 0, 190.0, 200.0).is_err());
+
+        // On-disk oracle.
+        store.flush_now().unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        let db: Db = serde_json::from_str(&raw).unwrap();
+        assert_eq!(db.notes.len(), 3);
+        let stored_src = db.notes.iter().find(|n| n.id == "src-multi").unwrap();
+        assert_eq!(stored_src.pages.len(), 1);
+        assert_eq!(stored_src.pages[0].title, "第一页");
+        assert_eq!(stored_src.current_page_index, 0);
+    }
+
+    #[test]
+    fn dock_edge_updates_cleanly_and_clears_on_explicit_null() {
+        let temp = TempDir::new();
+        let path = temp.db_path();
+        let (store, _outcome) = Store::load(path.clone());
+        store.add_note(note("docked", "body"));
+
+        let right = store
+            .update_note(
+                "docked",
+                &UpdateNoteFields {
+                    dock_edge: Some(Some("right".to_string())),
+                    ..UpdateNoteFields::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(right.dock_edge.as_deref(), Some("right"));
+
+        // Omitting dock_edge preserves existing dock_edge.
+        let kept = store
+            .update_note(
+                "docked",
+                &UpdateNoteFields {
+                    color: Some("blue".to_string()),
+                    ..UpdateNoteFields::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(kept.dock_edge.as_deref(), Some("right"));
+
+        // Invalid dock_edge is rejected without mutation.
+        assert!(store
+            .update_note(
+                "docked",
+                &UpdateNoteFields {
+                    dock_edge: Some(Some("top".to_string())),
+                    ..UpdateNoteFields::default()
+                },
+            )
+            .is_none());
+
+        // Explicit JSON null clears dock_edge.
+        let clear_fields: UpdateNoteFields =
+            serde_json::from_str(r#"{"dockEdge":null}"#).unwrap();
+        let cleared = store.update_note("docked", &clear_fields).unwrap();
+        assert_eq!(cleared.dock_edge, None);
+
+        store.flush_now().unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        let db: Db = serde_json::from_str(&raw).unwrap();
+        assert_eq!(db.notes[0].dock_edge, None);
+    }
+
+    #[test]
+    fn search_note_summaries_matches_beyond_4000_chars() {
+        let long_prefix = "背景填充文本 ".repeat(800); // > 5600 chars
+        assert!(long_prefix.chars().count() > HUB_SEARCH_CONTENT_MAX_CHARS);
+        let target_content = format!("{long_prefix}DEEP_KEYWORD_AT_END 末尾校验");
+        let notes = vec![
+            Note {
+                id: "long-note".to_string(),
+                pages: vec![
+                    Page {
+                        title: "首页".to_string(),
+                        content: "普通内容".to_string(),
+                    },
+                    Page {
+                        title: "长页".to_string(),
+                        content: target_content,
+                    },
+                ],
+                ..note("long-note", "")
+            },
+            note("other-note", "不包含该关键词"),
+        ];
+
+        let hits = search_note_summaries(&notes, |_| true, "deep_keyword_at_end");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].id, "long-note");
+        assert!(hits[0].pages[1]
+            .content_snippet
+            .contains("DEEP_KEYWORD_AT_END"));
+    }
+
+    #[test]
+    fn flush_and_freeze_blocks_mutations_until_unfrozen_and_reload_from_path_switches_file() {
+        let temp = TempDir::new();
+        let path_a = temp.0.join("dir_a").join("notes.json");
+        let path_b = temp.0.join("dir_b").join("notes.json");
+        fs::create_dir_all(path_a.parent().unwrap()).unwrap();
+        fs::create_dir_all(path_b.parent().unwrap()).unwrap();
+
+        let (store, _) = Store::load(path_a.clone());
+        store.add_note(note("n1", "initial"));
+        store.flush_and_freeze().unwrap();
+
+        assert!(store.health().read_only);
+        assert!(!store.add_note(note("n2", "blocked")));
+        assert!(store
+            .update_note(
+                "n1",
+                &UpdateNoteFields {
+                    color: Some("blue".to_string()),
+                    ..UpdateNoteFields::default()
+                },
+            )
+            .is_none());
+        assert_eq!(store.all_notes().len(), 1);
+
+        store.unfreeze();
+        assert!(!store.health().read_only);
+        assert!(store
+            .update_note(
+                "n1",
+                &UpdateNoteFields {
+                    color: Some("blue".to_string()),
+                    ..UpdateNoteFields::default()
+                },
+            )
+            .is_some());
+
+        // Switching path via reload_from_path updates target file cleanly.
+        fs::write(
+            &path_b,
+            r#"{"schemaVersion":1,"notes":[{"id":"b1","pages":[{"title":"B","content":"from B"}],"currentPageIndex":0,"color":"green","x":10.0,"y":20.0,"width":300.0,"height":350.0,"isPinned":false}]}"#,
+        )
+        .unwrap();
+        let outcome = store.reload_from_path(path_b.clone());
+        assert!(outcome.safe_to_write);
+        let notes = store.all_notes();
+        assert_eq!(notes.len(), 1);
+        assert_eq!(notes[0].id, "b1");
     }
 }

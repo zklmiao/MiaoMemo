@@ -26,9 +26,9 @@ use settings::{
 };
 use store::{
     build_note_summaries, create_default_note, is_valid_color, is_valid_dock_edge, is_valid_note_id,
-    make_note_id, search_note_summaries, DetachPageOutcome, Note, NoteSummary, Store, StoreHealth,
-    UpdateNoteFields, DEFAULT_NOTE_HEIGHT, DEFAULT_NOTE_WIDTH, HUB_WINDOW_LABEL,
-    MAX_PAGE_TITLE_CHARS, MIN_EXPANDED_HEIGHT, SHADED_NOTE_HEIGHT,
+    is_valid_skin, make_note_id, search_note_summaries, DetachPageOutcome, Note, NoteSummary,
+    Store, StoreHealth, UpdateNoteFields, DEFAULT_NOTE_HEIGHT, DEFAULT_NOTE_WIDTH,
+    HUB_WINDOW_LABEL, MAX_PAGE_TITLE_CHARS, MIN_EXPANDED_HEIGHT, SHADED_NOTE_HEIGHT,
 };
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
@@ -2170,6 +2170,7 @@ fn hub_create_note(
     app: AppHandle,
     title: Option<String>,
     color: Option<String>,
+    skin: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Note, String> {
     ensure_hub_window(&window)?;
@@ -2187,6 +2188,11 @@ fn hub_create_note(
     if let Some(c) = color {
         if is_valid_color(&c) {
             note.color = c;
+        }
+    }
+    if let Some(s) = skin {
+        if is_valid_skin(&s) {
+            note.skin = s;
         }
     }
     state.store.add_note(note.clone());

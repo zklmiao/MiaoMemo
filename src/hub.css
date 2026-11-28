@@ -11,6 +11,7 @@
   --card-hover-bg: #FFFFFF;
   --card-border: rgba(27, 32, 42, 0.10);
   --line-color: rgba(27, 32, 42, 0.07);
+  --line-strong: rgba(27, 32, 42, 0.20);
   --text-color: #1B202A;
   --text-muted: rgba(27, 32, 42, 0.60);
   --text-subtle: rgba(27, 32, 42, 0.40);
@@ -42,6 +43,7 @@ body.hub-dark {
   --card-hover-bg: rgba(42, 47, 59, 1);
   --card-border: rgba(255, 255, 255, 0.09);
   --line-color: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.22);
   --text-color: #ECEFF4;
   --text-muted: rgba(236, 239, 244, 0.64);
   --text-subtle: rgba(236, 239, 244, 0.40);
@@ -73,6 +75,7 @@ body {
 }
 
 .hub-container {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -306,6 +309,47 @@ body {
   white-space: nowrap;
 }
 
+.hub-skin-row {
+  padding-top: 2px;
+  border-top: 1px dashed var(--line-color);
+}
+
+.hub-skin-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.hub-skin-switcher {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hub-skin-btn {
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-muted);
+  font-family: var(--font-family);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 1px 8px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.hub-skin-btn:hover:not(.active) {
+  color: var(--text-color);
+  border-color: var(--line-strong);
+}
+.hub-skin-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
 /* Scrollable list */
 .hub-list-wrap {
   flex: 1;
@@ -360,6 +404,67 @@ body {
   border-color: var(--accent-color);
   border-left-color: var(--card-stripe);
   box-shadow: 0 0 0 1px var(--accent-color);
+}
+
+/* 4-skin micro-features on Hub cards */
+.hub-pill-skin {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 5px;
+  letter-spacing: 0.02em;
+}
+.hub-card[data-skin="receipt"] {
+  border-bottom: 1.5px dashed var(--line-strong);
+  border-bottom-left-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+.hub-card[data-skin="receipt"] .hub-pill-skin {
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+}
+.hub-card[data-skin="street"] {
+  border: 2px solid var(--text-color);
+  border-left: 4px solid var(--card-stripe);
+  box-shadow: 3px 3px 0 var(--text-color);
+}
+.hub-card[data-skin="street"]:hover {
+  box-shadow: 4px 4px 0 var(--text-color);
+}
+.hub-card[data-skin="street"].selected {
+  border-color: var(--accent-color);
+  border-left-color: var(--card-stripe);
+  box-shadow: 3px 3px 0 var(--accent-color);
+}
+.hub-card[data-skin="street"] .hub-pill-skin {
+  background: var(--text-color);
+  color: var(--card-bg);
+  border-radius: 3px;
+}
+.hub-card[data-skin="luggage"] {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  border: 1px solid rgba(138, 107, 62, 0.38);
+  border-left: 3px solid #B88A3E;
+  box-shadow: inset 1px 0 0 rgba(232, 206, 147, 0.45);
+}
+.hub-card[data-skin="luggage"] .hub-pill-skin {
+  border: 1px solid #B88A3E;
+  color: #9A6E24;
+  background: rgba(184, 138, 62, 0.12);
+}
+body.hub-dark .hub-card[data-skin="luggage"] .hub-pill-skin {
+  color: #E2B466;
+}
+.hub-card[data-skin="retro"] {
+  border-radius: 0;
+  border: 1.5px solid var(--text-color);
+  border-left: 4px solid var(--card-stripe);
+}
+.hub-card[data-skin="retro"] .hub-pill-skin {
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  border-radius: 0;
+  border: 1px solid var(--text-color);
+  background: transparent;
 }
 
 .hub-card-top {
@@ -548,6 +653,303 @@ mark.hub-highlight {
 :is(button, input):focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 1px;
+}
+
+/* ==========================================================================
+   Note Hub Whole-Window 4-Skin Unified Styling
+   ========================================================================== */
+.hub-receipt-slot,
+.hub-street-hazard,
+.hub-paper-grain,
+.hub-receipt-sawtooth,
+.hub-retro-dither,
+.hub-card-seq {
+  display: none;
+}
+
+/* --- Hub Skin 01: Thermal POS Receipt --- */
+body.hub-skin-receipt .hub-container {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.hub-skin-receipt .hub-receipt-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 14px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3F3F46 0%, #222226 42%, #0E0E11 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.8),
+    0 4px 10px rgba(0, 0, 0, 0.42);
+  z-index: 5;
+}
+body.hub-skin-receipt .receipt-slot-led {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #34D399;
+  flex-shrink: 0;
+}
+body.hub-skin-receipt .receipt-slot-mouth {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: #050506;
+}
+body.hub-skin-receipt .receipt-slot-tag {
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: rgba(244, 244, 246, 0.58);
+  flex-shrink: 0;
+}
+body.hub-skin-receipt .hub-header,
+body.hub-skin-receipt .hub-filter-bar,
+body.hub-skin-receipt .hub-list-wrap,
+body.hub-skin-receipt .hub-footer {
+  background: var(--tray-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border-left: 1px solid var(--tray-border);
+  border-right: 1px solid var(--tray-border);
+  box-shadow:
+    inset 9px 0 11px -9px rgba(0, 0, 0, 0.18),
+    inset -9px 0 11px -9px rgba(0, 0, 0, 0.20);
+}
+body.hub-skin-receipt .hub-header {
+  box-shadow:
+    inset 0 12px 12px -9px rgba(0, 0, 0, 0.32),
+    inset 9px 0 11px -9px rgba(0, 0, 0, 0.18),
+    inset -9px 0 11px -9px rgba(0, 0, 0, 0.20);
+  border-bottom: 1px dashed var(--line-strong);
+}
+body.hub-skin-receipt .hub-filter-bar {
+  border-bottom: 1px dashed var(--line-strong);
+}
+body.hub-skin-receipt .hub-footer {
+  border-top: 1.5px dashed var(--line-strong);
+}
+body.hub-skin-receipt .hub-paper-grain {
+  display: block;
+  position: absolute;
+  inset: 14px 0 9px 0;
+  pointer-events: none;
+  z-index: 4;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+}
+body.hub-skin-receipt .hub-card {
+  border-top: none;
+  border-right: none;
+  border-bottom: 1px dashed var(--line-strong);
+  border-left: 3px solid var(--card-stripe);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.56);
+}
+body.hub-dark.hub-skin-receipt .hub-card {
+  background: rgba(255, 255, 255, 0.04);
+}
+body.hub-skin-receipt .hub-card.selected {
+  box-shadow: inset 0 0 0 1px var(--accent-color);
+}
+body.hub-skin-receipt .hub-card-seq {
+  display: inline-flex;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-subtle);
+  flex-shrink: 0;
+}
+body.hub-skin-receipt .hub-receipt-sawtooth {
+  display: block;
+  height: 9px;
+  flex-shrink: 0;
+  width: 100%;
+  background:
+    linear-gradient(135deg, var(--tray-bg) 33.33%, transparent 33.33%) 0 0 / 11px 9px repeat-x,
+    linear-gradient(225deg, var(--tray-bg) 33.33%, transparent 33.33%) 0 0 / 11px 9px repeat-x;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.28));
+}
+
+/* --- Hub Skin 02: ZZZ Pop-Street Cassette --- */
+body.hub-skin-street .hub-container {
+  width: calc(100% - 5px);
+  height: calc(100% - 5px);
+  margin: 0 5px 5px 0;
+  background: #141418;
+  border: 2.5px solid #0E0E12;
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 #0E0E12;
+}
+body.hub-skin-street .hub-street-hazard {
+  --accent-color: #BEF264;
+  display: block;
+  height: 6px;
+  flex-shrink: 0;
+  border-bottom: 2px solid #0E0E12;
+  background-color: #111115;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #111115 0px,
+    #111115 7px,
+    var(--accent-color, #BEF264) 7px,
+    var(--accent-color, #BEF264) 14px
+  );
+}
+body.hub-skin-street .hub-filter-bar,
+body.hub-skin-street .hub-list-wrap,
+body.hub-skin-street .hub-footer {
+  background: var(--tray-bg);
+}
+body.hub-skin-street .hub-header {
+  background: #141418;
+  color: #F4F4F6;
+  border-bottom: 2px solid #0E0E12;
+}
+body.hub-skin-street .hub-search-wrap {
+  border: 1.5px solid #0E0E12;
+}
+body.hub-skin-street .hub-icon-btn {
+  color: rgba(244, 244, 246, 0.80);
+}
+body.hub-skin-street .hub-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+body.hub-skin-street .hub-close-btn:hover {
+  background: var(--danger-color);
+  color: #FFFFFF;
+}
+body.hub-skin-street .hub-card {
+  border: 2px solid var(--text-color);
+  border-left: 4px solid var(--card-stripe);
+  box-shadow: 3px 3px 0 var(--text-color);
+}
+
+/* --- Hub Skin 03: Satin-Brass Luggage Tag --- */
+body.hub-skin-luggage .hub-container {
+  border-radius: 0;
+  border: none;
+  padding: 8px;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.70),
+    inset 0 -2px 5px rgba(60, 42, 18, 0.14);
+}
+body.hub-skin-luggage .hub-container::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+  z-index: 6;
+  border: 1.5px solid rgba(154, 114, 58, 0.70);
+  box-shadow:
+    inset 0 0 0 2px rgba(246, 224, 168, 0.40),
+    inset 0 0 0 3px rgba(154, 114, 58, 0.30);
+}
+body.hub-skin-luggage .hub-paper-grain {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  mix-blend-mode: multiply;
+  opacity: 0.65;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+}
+body.hub-skin-luggage .hub-header {
+  position: relative;
+  border-bottom: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0.03) 1px 2px),
+    linear-gradient(112deg, rgba(166, 122, 56, 0.16) 0%, rgba(235, 206, 142, 0.28) 46%, rgba(154, 112, 52, 0.14) 100%);
+}
+body.hub-skin-luggage .hub-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(154, 114, 58, 0.28),
+    rgba(240, 214, 152, 0.96) 50%,
+    rgba(154, 114, 58, 0.28)
+  );
+}
+body.hub-skin-luggage .hub-search-wrap,
+body.hub-skin-luggage .hub-card {
+  border-color: rgba(154, 114, 58, 0.42);
+}
+
+/* --- Hub Skin 05: Poolsuite / Playdate Neo-Retro OS --- */
+body.hub-skin-retro .hub-container {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 5px);
+  height: calc(100% - 5px);
+  margin: 0 5px 5px 0;
+  border-radius: 0;
+  border: 2px solid var(--text-color);
+  box-shadow: none;
+}
+body.hub-skin-retro .hub-retro-dither {
+  display: block;
+  position: fixed;
+  top: 5px;
+  left: 5px;
+  width: calc(100% - 5px);
+  height: calc(100% - 5px);
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(var(--text-color) 1.1px, transparent 1.1px);
+  background-size: 3px 3px;
+  opacity: 0.78;
+}
+body.hub-skin-retro .hub-header {
+  border-bottom: 2px solid var(--text-color);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--line-strong) 0px,
+    var(--line-strong) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+body.hub-skin-retro .hub-search-wrap,
+body.hub-skin-retro .hub-header-actions {
+  background: var(--tray-bg);
+}
+body.hub-skin-retro .hub-search-wrap,
+body.hub-skin-retro .hub-icon-btn,
+body.hub-skin-retro .status-filter-btn,
+body.hub-skin-retro .filter-all-btn,
+body.hub-skin-retro .hub-skin-btn,
+body.hub-skin-retro .hub-card,
+body.hub-skin-retro .hub-card-btn,
+body.hub-skin-retro .hub-pill {
+  border-radius: 0;
+}
+body.hub-skin-retro .hub-search-wrap,
+body.hub-skin-retro .hub-card {
+  border: 1.5px solid var(--text-color);
+  border-left: 4px solid var(--card-stripe);
+}
+body.hub-skin-retro .hub-search-wrap {
+  border-left-width: 1.5px;
 }
 
 @media (prefers-reduced-motion: reduce) {

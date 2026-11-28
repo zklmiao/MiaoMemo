@@ -22,6 +22,7 @@ const sampleSummaries = [
   {
     id: 'note-1',
     color: 'yellow',
+    skin: 'street',
     isPinned: true,
     isShaded: false,
     isOpen: true,
@@ -37,6 +38,7 @@ const sampleSummaries = [
   {
     id: 'note-2',
     color: 'blue',
+    skin: 'luggage',
     isPinned: false,
     isShaded: false,
     isOpen: false,
@@ -147,6 +149,23 @@ check('splitHighlightParts 对大小写与正则元字符安全拆分高亮片�
     { text: 'ctrl+alt+k', matched: true },
     { text: ' now', matched: false }
   ]);
+});
+
+check('skin 字段透传与 options.skin 过滤准确（缺省回退 receipt）', () => {
+  const all = filterAndRankNotes(sampleSummaries, {});
+  assert.strictEqual(all.find((x) => x.id === 'note-1').skin, 'street');
+  assert.strictEqual(all.find((x) => x.id === 'note-2').skin, 'luggage');
+  assert.strictEqual(all.find((x) => x.id === 'note-3').skin, 'receipt');
+
+  const onlyStreet = filterAndRankNotes(sampleSummaries, { skin: 'street' });
+  assert.deepStrictEqual(onlyStreet.map((x) => x.id), ['note-1']);
+
+  const onlyReceipt = filterAndRankNotes(sampleSummaries, { skin: 'receipt', query: 'Tauri' });
+  assert.deepStrictEqual(onlyReceipt.map((x) => x.id), ['note-3']);
+  assert.strictEqual(onlyReceipt[0].skin, 'receipt');
+
+  const allSkins = filterAndRankNotes(sampleSummaries, { skin: 'all' });
+  assert.strictEqual(allSkins.length, 3);
 });
 
 if (failed > 0) {

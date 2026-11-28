@@ -13,6 +13,7 @@
   const closeBtn = document.getElementById('hubCloseBtn');
   const statusFilters = document.getElementById('hubStatusFilters');
   const colorFilters = document.getElementById('hubColorFilters');
+  const skinSwitcher = document.getElementById('hubSkinSwitcher');
   const countText = document.getElementById('hubCountText');
   const hubList = document.getElementById('hubList');
   const emptyState = document.getElementById('hubEmptyState');
@@ -20,15 +21,71 @@
   const emptyActionBtn = document.getElementById('hubEmptyActionBtn');
 
   const HUB_THEME_STORAGE_KEY = 'miaomemo-hub-theme';
+  const HUB_SKIN_STORAGE_KEY = 'miaomemo-hub-skin';
+  const VALID_SKINS = ['receipt', 'street', 'luggage', 'retro'];
+  const SKIN_PILL_LABELS = {
+    receipt: '小票',
+    street: '磁带',
+    luggage: '吊牌',
+    retro: '像素'
+  };
   const darkSchemeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
   let allSummaries = [];
   let filteredItems = [];
   let activeColor = 'all';
   let activeStatus = 'all';
+  let manualHubSkin = readSavedHubSkin();
+  let activeHubSkin = manualHubSkin || 'receipt';
   let selectedIndex = 0;
   let confirmDeleteId = null;
   let searchSeq = 0;
+
+  function normalizeHubSkin(skin) {
+    return VALID_SKINS.includes(skin) ? skin : 'receipt';
+  }
+
+  function readSavedHubSkin() {
+    try {
+      const saved = window.localStorage.getItem(HUB_SKIN_STORAGE_KEY);
+      if (VALID_SKINS.includes(saved)) return saved;
+    } catch {
+      // Ignore storage access errors
+    }
+    return null;
+  }
+
+  function applyHubSkin(skin) {
+    const normalized = normalizeHubSkin(skin);
+    activeHubSkin = normalized;
+    [...document.body.classList]
+      .filter((c) => c.startsWith('hub-skin-'))
+      .forEach((c) => document.body.classList.remove(c));
+    document.body.classList.add(`hub-skin-${normalized}`);
+
+    if (skinSwitcher) {
+      skinSwitcher.querySelectorAll('button[data-hub-skin]').forEach((btn) => {
+        const isSelected = btn.getAttribute('data-hub-skin') === normalized;
+        btn.classList.toggle('active', isSelected);
+        btn.setAttribute('aria-pressed', String(isSelected));
+      });
+    }
+  }
+
+  function resolveMostRecentNoteSkin(summaries) {
+    if (!Array.isArray(summaries) || summaries.length === 0) return 'receipt';
+    let best = summaries[0];
+    let bestTime = typeof best?.updatedAt === 'number' ? best.updatedAt : -1;
+    for (const item of summaries) {
+      if (!item) continue;
+      const t = typeof item.updatedAt === 'number' ? item.updatedAt : -1;
+      if (t > bestTime) {
+        best = item;
+        bestTime = t;
+      }
+    }
+    return normalizeHubSkin(best && best.skin);
+  }
 
   function resolveHubTheme() {
     try {
@@ -50,6 +107,7 @@
   }
 
   applyHubTheme(resolveHubTheme());
+  applyHubSkin(activeHubSkin);
 
   if (darkSchemeQuery && typeof darkSchemeQuery.addEventListener === 'function') {
     darkSchemeQuery.addEventListener('change', (e) => {
@@ -101,6 +159,9 @@
       const results = await invoke('hub_search_notes', { query });
       if (reqSeq !== searchSeq) return;
       allSummaries = Array.isArray(results) ? results : [];
+      if (!manualHubSkin) {
+        applyHubSkin(resolveMostRecentNoteSkin(allSummaries));
+      }
       render();
     } catch (e) {
       if (reqSeq === searchSeq) {
@@ -146,6 +207,8 @@
       card.className = 'hub-card';
       card.setAttribute('role', 'listitem');
       card.setAttribute('data-color', item.color);
+      const itemSkin = item.skin || 'receipt';
+      card.setAttribute('data-skin', itemSkin);
       if (index === selectedIndex) {
         card.classList.add('selected');
         card.setAttribute('aria-current', 'true');
@@ -157,6 +220,12 @@
 
       const titleGroup = document.createElement('div');
       titleGroup.className = 'hub-card-title-group';
+
+      const seqBadge = document.createElement('span');
+      seqBadge.className = 'hub-card-seq';
+      seqBadge.setAttribute('aria-hidden', 'true');
+      seqBadge.textContent = `#${String(index + 1).padStart(2, '0')}`;
+      titleGroup.appendChild(seqBadge);
 
       if (item.isPinned) {
         const pin = document.createElement('span');
@@ -171,6 +240,11 @@
       titleEl.className = 'hub-card-title';
       appendHighlightedText(titleEl, item.title, query);
       titleGroup.appendChild(titleEl);
+
+      const skinPill = document.createElement('span');
+      skinPill.className = 'hub-pill hub-pill-skin';
+      skinPill.textContent = SKIN_PILL_LABELS[itemSkin] || '小票';
+      titleGroup.appendChild(skinPill);
 
       if (item.matchedPageIndex > 0) {
         const matchPill = document.createElement('span');
@@ -344,7 +418,8 @@
     try {
       await invoke('hub_create_note', {
         title: initialTitle || null,
-        color: activeColor !== 'all' ? activeColor : null
+        color: activeColor !== 'all' ? activeColor : null,
+        skin: activeHubSkin
       });
     } catch (e) {
       console.error('hub_create_note failed:', e);
@@ -431,6 +506,22 @@
     render();
     searchInput.focus();
   });
+
+  if (skinSwitcher) {
+    skinSwitcher.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-hub-skin]');
+      if (!btn) return;
+      const targetSkin = normalizeHubSkin(btn.getAttribute('data-hub-skin'));
+      manualHubSkin = targetSkin;
+      try {
+        window.localStorage.setItem(HUB_SKIN_STORAGE_KEY, targetSkin);
+      } catch {
+        // Ignore storage access errors
+      }
+      applyHubSkin(targetSkin);
+      searchInput.focus();
+    });
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229) return;

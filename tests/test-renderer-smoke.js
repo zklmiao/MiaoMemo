@@ -106,13 +106,24 @@ function getEl(id) {
   return elements.get(id);
 }
 
+const skinChoiceButtons = ['receipt', 'street', 'luggage', 'retro'].map((skin) => {
+  const btn = makeElement('');
+  btn.setAttribute('data-skin', skin);
+  return btn;
+});
+
 const docListeners = new Map();
 const documentMock = {
   body: makeElement('body'),
   documentElement: makeElement('html'),
   activeElement: null,
   getElementById: getEl,
-  querySelectorAll: () => [],
+  querySelectorAll: (selector) => {
+    if (selector === '.skin-choice[data-skin]') {
+      return skinChoiceButtons;
+    }
+    return [];
+  },
   createElement: () => makeElement(''),
   addEventListener: (type, fn) => {
     if (!docListeners.has(type)) docListeners.set(type, []);
@@ -173,36 +184,80 @@ vm.runInNewContext(code, sandbox, { filename: 'src/renderer.js' });
 const memoTextarea = getEl('memoTextarea');
 const memoPreview = getEl('memoPreview');
 const memoTitleInput = getEl('memoTitleInput');
+const opacityBadge = getEl('opacityBadge');
+const skinStampBadge = getEl('skinStampBadge');
+const retroCatStatus = getEl('retroCatStatus');
 
 async function run() {
   await sandbox.initNote();
 
-  // 1. 初始非空页应处于预览态，且每个 .preview-checkbox 必须带有 data-fingerprint
+  // 1. 初始非空页应处于预览态，默认皮肤为 skin-receipt，且每个 .preview-checkbox 必须带有 data-fingerprint
   assert.strictEqual(memoTextarea.style.display, 'none');
   assert.strictEqual(memoPreview.style.display, 'block');
+  assert.ok(documentMock.body.classList.contains('skin-receipt'), 'initNote 默认应应用 skin-receipt');
+  assert.strictEqual(opacityBadge.textContent, '小票 · 实纸');
+  assert.strictEqual(skinStampBadge.hidden, true);
+  assert.strictEqual(retroCatStatus.textContent, '=^..^=');
   const checkboxes = memoPreview.querySelectorAll('.preview-checkbox');
   assert.strictEqual(checkboxes.length, 2);
   assert.ok(checkboxes[0].getAttribute('data-fingerprint'), 'checkbox 必须写入 data-fingerprint');
 
-  // 2. 预览态点击待办复选框应能正常勾选并触发保存与重渲染
+  // 2. 预览态点击待办复选框应能正常勾选并触发保存与重渲染；全勾后显示完结印章与像素猫
   memoPreview.dispatch('click', { target: checkboxes[0] });
   assert.ok(memoTextarea.value.startsWith('- [x] 买牛奶 @15m'), '点击复选框后应翻转为 [x]');
   assert.strictEqual(memoPreview.querySelectorAll('.preview-checkbox').length, 2);
+  assert.strictEqual(skinStampBadge.hidden, false, 'receipt 皮肤全勾待办在预览态应显示完结印章');
+  assert.strictEqual(skinStampBadge.textContent, '完结 · MIAO');
+  assert.strictEqual(retroCatStatus.textContent, '=^･ω･^= ♪');
 
-  // 3. 正文编辑态按 Esc 应退出编辑态回到预览
+  // 3. 切换皮肤（street / luggage / retro）应更新 body 类名、触发 updateNote({ skin }) 并更新印章与徽章
+  skinChoiceButtons[1].click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(documentMock.body.classList.contains('skin-street'));
+  assert.ok(!documentMock.body.classList.contains('skin-receipt'));
+  assert.strictEqual(opacityBadge.textContent, '磁带 · 实纸');
+  assert.strictEqual(skinStampBadge.hidden, false);
+  assert.strictEqual(skinStampBadge.textContent, '★ ALL CLEAR!');
+  assert.ok(updateCalls.some((u) => u.skin === 'street'), '点击皮肤按钮应触发 updateNote({ skin: "street" })');
+
+  skinChoiceButtons[2].click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(documentMock.body.classList.contains('skin-luggage'));
+  assert.strictEqual(opacityBadge.textContent, '吊牌 · 实纸');
+  assert.strictEqual(skinStampBadge.hidden, false);
+  assert.strictEqual(skinStampBadge.textContent, '✓ CHECKED');
+  assert.ok(updateCalls.some((u) => u.skin === 'luggage'));
+
+  skinChoiceButtons[3].click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(documentMock.body.classList.contains('skin-retro'));
+  assert.strictEqual(opacityBadge.textContent, '像素 · 实纸');
+  assert.strictEqual(skinStampBadge.hidden, true, 'retro 皮肤不显示 #skinStampBadge');
+  assert.strictEqual(retroCatStatus.textContent, '=^･ω･^= ♪');
+  assert.ok(updateCalls.some((u) => u.skin === 'retro'));
+
+  // 4. 正文编辑态按 Esc 应退出编辑态回到预览（且编辑态隐藏印章，回到预览后恢复）
+  sandbox.applySkin('receipt');
   sandbox.switchToEditMode(0);
   assert.strictEqual(memoTextarea.style.display, 'block');
   assert.strictEqual(memoPreview.style.display, 'none');
+  assert.strictEqual(skinStampBadge.hidden, true, '编辑态必须隐藏 #skinStampBadge');
   memoTextarea.dispatch('keydown', { key: 'Escape', isComposing: false });
   assert.strictEqual(memoTextarea.style.display, 'none', '正文按 Esc 后必须隐藏编辑器');
   assert.strictEqual(memoPreview.style.display, 'block', '正文按 Esc 后必须显示预览');
+  assert.strictEqual(skinStampBadge.hidden, false, '退回预览后全勾待办应恢复印章');
 
-  // 4. 标题编辑态按 Esc 也应退出编辑态回到预览
+  // 5. 标题编辑态按 Esc 也应退出编辑态回到预览
   sandbox.switchToEditMode(0);
   assert.strictEqual(memoTextarea.style.display, 'block');
   memoTitleInput.dispatch('keydown', { key: 'Escape', isComposing: false });
   assert.strictEqual(memoTextarea.style.display, 'none', '标题按 Esc 后必须隐藏编辑器');
   assert.strictEqual(memoPreview.style.display, 'block', '标题按 Esc 后必须显示预览');
+
+  // 6. 倒计时响铃态下像素小黑猫切换为警戒表情
+  getEl('memoContainer').classList.add('timer-ringing');
+  sandbox.updateSkinCelebration();
+  assert.strictEqual(retroCatStatus.textContent, '=^ÒωÓ^=!');
 
   console.log('ALL PASSED');
 }

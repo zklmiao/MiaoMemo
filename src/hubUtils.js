@@ -69,12 +69,14 @@
     const query = normalizeWhitespace(options.query || '');
     const lowerQ = query.toLowerCase();
     const color = options.color && options.color !== 'all' ? String(options.color) : 'all';
+    const skin = options.skin && options.skin !== 'all' ? String(options.skin) : 'all';
     const status = options.status && options.status !== 'all' ? String(options.status) : 'all';
 
     const results = [];
     for (const note of summaries) {
       if (!note) continue;
       if (color !== 'all' && note.color !== color) continue;
+      if (skin !== 'all' && (note.skin || 'receipt') !== skin) continue;
       if (status === 'pinned' && !note.isPinned) continue;
       if (status === 'hidden' && Boolean(note.isOpen)) continue;
       if (status === 'tasks' && (note.totalTasks || 0) <= 0) continue;
@@ -87,6 +89,7 @@
         results.push({
           id: note.id,
           color: note.color || 'white',
+          skin: note.skin || 'receipt',
           isPinned: Boolean(note.isPinned),
           isShaded: Boolean(note.isShaded),
           isOpen: Boolean(note.isOpen),
@@ -124,6 +127,7 @@
       results.push({
         id: note.id,
         color: note.color || 'white',
+        skin: note.skin || 'receipt',
         isPinned: Boolean(note.isPinned),
         isShaded: Boolean(note.isShaded),
         isOpen: Boolean(note.isOpen),

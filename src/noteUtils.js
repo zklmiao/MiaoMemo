@@ -55,9 +55,14 @@
   }
 
   const VALID_OPACITY_PRESETS = ['solid', 'translucent', 'frosted'];
+  const VALID_SKINS = ['receipt', 'street', 'luggage', 'retro'];
 
   function normalizeOpacityPreset(preset) {
     return VALID_OPACITY_PRESETS.includes(preset) ? preset : 'solid';
+  }
+
+  function normalizeSkin(skin) {
+    return VALID_SKINS.includes(skin) ? skin : 'receipt';
   }
 
   function createDefaultNote(id, pos) {
@@ -68,6 +73,7 @@
       currentPageIndex: 0,
       color: 'white',
       opacityPreset: 'solid',
+      skin: 'receipt',
       x: pos.x,
       y: pos.y,
       width: DEFAULT_NOTE_WIDTH,
@@ -808,7 +814,9 @@
     DEFAULT_NOTE_WIDTH,
     DEFAULT_NOTE_HEIGHT,
     VALID_OPACITY_PRESETS,
+    VALID_SKINS,
     normalizeOpacityPreset,
+    normalizeSkin,
     extractTitleFromText,
     isNoteEmpty,
     makeNoteId,

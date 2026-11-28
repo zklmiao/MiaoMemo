@@ -29,6 +29,7 @@ const VALID_COLORS: [&str; 7] = [
     "white", "yellow", "pink", "blue", "green", "purple", "dark",
 ];
 const VALID_OPACITY_PRESETS: [&str; 3] = ["solid", "translucent", "frosted"];
+const VALID_SKINS: [&str; 4] = ["receipt", "street", "luggage", "retro"];
 const VALID_DOCK_EDGES: [&str; 2] = ["left", "right"];
 
 /// Payload limits for renderer-supplied note updates. They sit far above
@@ -61,6 +62,11 @@ fn validate_update_fields(fields: &UpdateNoteFields) -> bool {
             return false;
         }
     }
+    if let Some(skin) = &fields.skin {
+        if !is_valid_skin(skin) {
+            return false;
+        }
+    }
     if let Some(Some(edge)) = &fields.dock_edge {
         if !is_valid_dock_edge(edge) {
             return false;
@@ -79,7 +85,7 @@ const WELCOME_CONTENT: &str = r#"轻快桌面悬浮便签，写完即走、实�
 
 ## 卡片基础
 - **编辑 / 预览**：点击正文进入编辑，标题或正文按 `Esc` 退回预览（划词后可直接 `Ctrl+C`）
-- **外观切换**：顶栏左色点选 **7 套主题（含墨夜深色）** 与 **实纸/轻透/磨砂** 3 档透度"#;
+- **外观切换**：顶栏左色点选 **4 套跨界皮肤（热敏小票 / 街头磁带 / 黄铜吊牌 / 复古像素）**、**7 套主题（含墨夜深色）** 与 **实纸/轻透/磨砂** 3 档透度"#;
 
 const WELCOME_PAGE_2_CONTENT: &str = r#"## 悬浮与收纳
 - **拖拽与贴边**：按住顶栏拖拽；拖至屏幕左右边缘或点 **贴边** 收纳为 `26px` 书签耳
@@ -122,6 +128,8 @@ pub struct Note {
     pub color: String,
     #[serde(default = "default_opacity_preset")]
     pub opacity_preset: String,
+    #[serde(default = "default_skin")]
+    pub skin: String,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -154,6 +162,7 @@ pub struct PageSummary {
 pub struct NoteSummary {
     pub id: String,
     pub color: String,
+    pub skin: String,
     pub is_pinned: bool,
     pub is_shaded: bool,
     pub is_open: bool,
@@ -290,6 +299,7 @@ where
             Some(NoteSummary {
                 id: note.id.clone(),
                 color: note.color.clone(),
+                skin: note.skin.clone(),
                 is_pinned: note.is_pinned,
                 is_shaded: note.is_shaded,
                 is_open: is_open(&note.id),
@@ -322,6 +332,14 @@ pub fn default_opacity_preset() -> String {
 
 pub fn is_valid_opacity_preset(preset: &str) -> bool {
     VALID_OPACITY_PRESETS.contains(&preset)
+}
+
+pub fn default_skin() -> String {
+    "receipt".to_string()
+}
+
+pub fn is_valid_skin(skin: &str) -> bool {
+    VALID_SKINS.contains(&skin)
 }
 
 pub fn is_valid_dock_edge(edge: &str) -> bool {
@@ -372,6 +390,7 @@ pub struct UpdateNoteFields {
     pub current_page_index: Option<usize>,
     pub color: Option<String>,
     pub opacity_preset: Option<String>,
+    pub skin: Option<String>,
     pub is_pinned: Option<bool>,
     pub is_shaded: Option<bool>,
     pub expanded_height: Option<f64>,
@@ -398,6 +417,7 @@ struct RawNote {
     current_page_index: Option<usize>,
     color: Option<String>,
     opacity_preset: Option<String>,
+    skin: Option<String>,
     x: Option<f64>,
     y: Option<f64>,
     width: Option<f64>,
@@ -475,6 +495,15 @@ impl RawNote {
             None => default_opacity_preset(),
         };
 
+        let skin = match self.skin {
+            Some(skin) if is_valid_skin(&skin) => skin,
+            Some(_) => {
+                changed = true;
+                default_skin()
+            }
+            None => default_skin(),
+        };
+
         let (x, x_changed) = sanitize_coordinate(self.x);
         let (y, y_changed) = sanitize_coordinate(self.y);
         let (width, width_changed) =
@@ -510,6 +539,7 @@ impl RawNote {
                 current_page_index,
                 color,
                 opacity_preset,
+                skin,
                 x,
                 y,
                 width,
@@ -670,6 +700,7 @@ pub fn create_default_note(id: String, x: f64, y: f64) -> Note {
         current_page_index: 0,
         color: default_color(),
         opacity_preset: default_opacity_preset(),
+        skin: default_skin(),
         x,
         y,
         width: DEFAULT_NOTE_WIDTH,
@@ -704,6 +735,7 @@ pub fn welcome_note(id: String, x: f64, y: f64) -> Note {
         current_page_index: 0,
         color: default_color(),
         opacity_preset: default_opacity_preset(),
+        skin: default_skin(),
         x,
         y,
         width: DEFAULT_NOTE_WIDTH,
@@ -1477,6 +1509,12 @@ impl Store {
                 }
             }
 
+            if let Some(skin) = &fields.skin {
+                if is_valid_skin(skin) {
+                    note.skin = skin.clone();
+                }
+            }
+
             if let Some(is_pinned) = fields.is_pinned {
                 note.is_pinned = is_pinned;
             }
@@ -1504,6 +1542,7 @@ impl Store {
             if fields.pages.is_some()
                 || fields.color.is_some()
                 || fields.opacity_preset.is_some()
+                || fields.skin.is_some()
                 || fields.is_pinned.is_some()
             {
                 note.updated_at = Some(now_millis());
@@ -1573,6 +1612,7 @@ impl Store {
 
             let color = guard.db.notes[pos].color.clone();
             let opacity_preset = guard.db.notes[pos].opacity_preset.clone();
+            let skin = guard.db.notes[pos].skin.clone();
             let source_note = guard.db.notes[pos].clone();
             let safe_x = if new_x.is_finite() { new_x } else { 50.0 };
             let safe_y = if new_y.is_finite() { new_y } else { 50.0 };
@@ -1583,6 +1623,7 @@ impl Store {
                 current_page_index: 0,
                 color,
                 opacity_preset,
+                skin,
                 x: safe_x,
                 y: safe_y,
                 width: DEFAULT_NOTE_WIDTH,
@@ -1767,6 +1808,7 @@ mod tests {
             current_page_index: 0,
             color: "white".to_string(),
             opacity_preset: default_opacity_preset(),
+            skin: default_skin(),
             x: 10.0,
             y: 20.0,
             width: DEFAULT_NOTE_WIDTH,
@@ -2841,5 +2883,71 @@ mod tests {
         let notes = store.all_notes();
         assert_eq!(notes.len(), 1);
         assert_eq!(notes[0].id, "b1");
+    }
+
+    #[test]
+    fn skin_accepts_valid_rejects_invalid_and_defaults_on_legacy() {
+        let temp = TempDir::new();
+        let path = temp.db_path();
+
+        // 1. Legacy JSON without skin loads as "receipt" and does not mark needs_save.
+        fs::write(
+            &path,
+            r#"{"schemaVersion":1,"notes":[{"id":"legacy-skin","pages":[{"title":"T","content":"C"}],"currentPageIndex":0,"color":"white","opacityPreset":"solid","x":10.0,"y":20.0,"width":300.0,"height":350.0,"isPinned":false}]}"#,
+        )
+        .unwrap();
+        let outcome = load_db_from_disk(&path);
+        assert!(outcome.safe_to_write);
+        assert!(!outcome.needs_save);
+        assert_eq!(outcome.db.notes[0].skin, "receipt");
+
+        // 2. Valid skins persist to disk; invalid skin is rejected without mutating original value.
+        let (store, _outcome) = Store::load(path.clone());
+        for valid_skin in ["street", "luggage", "retro"] {
+            let updated = store
+                .update_note(
+                    "legacy-skin",
+                    &UpdateNoteFields {
+                        skin: Some(valid_skin.to_string()),
+                        ..UpdateNoteFields::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(updated.skin, valid_skin);
+        }
+
+        let rejected = store.update_note(
+            "legacy-skin",
+            &UpdateNoteFields {
+                skin: Some("invalid-skin".to_string()),
+                ..UpdateNoteFields::default()
+            },
+        );
+        assert!(rejected.is_none());
+
+        store.flush_now().unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        let db: Db = serde_json::from_str(&raw).unwrap();
+        let stored = db.notes.iter().find(|n| n.id == "legacy-skin").unwrap();
+        assert_eq!(stored.skin, "retro");
+
+        // 3. Detached page inherits parent note's skin.
+        store.add_note(Note {
+            id: "parent-skin".to_string(),
+            pages: vec![
+                Page {
+                    title: "p1".to_string(),
+                    content: "c1".to_string(),
+                },
+                Page {
+                    title: "p2".to_string(),
+                    content: "c2".to_string(),
+                },
+            ],
+            skin: "luggage".to_string(),
+            ..note("parent-skin", "")
+        });
+        let detached = store.detach_page("parent-skin", 1, 80.0, 90.0).unwrap();
+        assert_eq!(detached.skin, "luggage");
     }
 }

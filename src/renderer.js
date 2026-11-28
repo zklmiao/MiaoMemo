@@ -7,8 +7,11 @@ const memoPreview = document.getElementById('memoPreview');
 const memoTitleInput = document.getElementById('memoTitleInput');
 
 const pinBtn = document.getElementById('pinBtn');
+const luggageEyeletBtn = document.getElementById('luggageEyeletBtn');
 const dockBtn = document.getElementById('dockBtn');
 const collectorBtn = document.getElementById('collectorBtn');
+const skinStampBadge = document.getElementById('skinStampBadge');
+const retroCatStatus = document.getElementById('retroCatStatus');
 const edgeEarDot = document.getElementById('edgeEarDot');
 const edgeEarTitle = document.getElementById('edgeEarTitle');
 const edgeEarTimer = document.getElementById('edgeEarTimer');
@@ -60,6 +63,9 @@ const memoStateCloseBtn = document.getElementById('memoStateCloseBtn');
 const pageActionGuard = window.NoteUtils.createPageActionGuard();
 
 // Note state
+let currentSkin = 'receipt';
+let currentOpacityPreset = 'solid';
+let lastTaskCounts = { done: 0, total: 0 };
 let isPinned = false;
 let isShaded = false;
 let shadeActionInFlight = false;
@@ -347,9 +353,10 @@ async function initNote() {
   dockEdge = note.dockEdge === 'left' || note.dockEdge === 'right' ? note.dockEdge : null;
   isDockCollapsed = Boolean(dockEdge);
 
-  // Set Theme & Opacity Preset
+  // Set Theme, Skin & Opacity Preset
   applyTheme(note.color || 'white');
   applyOpacityPreset(note.opacityPreset || 'solid');
+  applySkin(note.skin || 'receipt');
   applyDockClasses(dockEdge, isDockCollapsed);
 
   // Handle database migration for multi-page support with titles
@@ -384,9 +391,11 @@ async function initNote() {
   loadPageContent();
 
   // Set Pinned state
-  if (isPinned) {
-    pinBtn.classList.add('pinned');
-    pinBtn.setAttribute('aria-pressed', 'true');
+  pinBtn.classList.toggle('pinned', isPinned);
+  pinBtn.setAttribute('aria-pressed', String(isPinned));
+  if (luggageEyeletBtn) {
+    luggageEyeletBtn.classList.toggle('pinned', isPinned);
+    luggageEyeletBtn.setAttribute('aria-pressed', String(isPinned));
   }
 
   applyShadedState(isShaded);
@@ -456,19 +465,88 @@ const OPACITY_LABELS = {
   frosted: '磨砂'
 };
 
+const SKIN_LABELS = {
+  receipt: '小票',
+  street: '磁带',
+  luggage: '吊牌',
+  retro: '像素'
+};
+
+function updateAppearanceBadge() {
+  if (!opacityBadge) return;
+  const skinLabel = SKIN_LABELS[currentSkin] || '小票';
+  const opacityLabel = OPACITY_LABELS[currentOpacityPreset] || '实纸';
+  opacityBadge.textContent = `${skinLabel} · ${opacityLabel}`;
+}
+
+function getSkinChoices() {
+  return document.querySelectorAll('.skin-choice[data-skin]');
+}
+
+function updateSkinCelebration() {
+  const isPreviewMode = memoTextarea && memoTextarea.style.display === 'none';
+  const allTasksDone = lastTaskCounts.total > 0 && lastTaskCounts.done === lastTaskCounts.total;
+
+  if (skinStampBadge) {
+    if (isPreviewMode && allTasksDone && currentSkin !== 'retro') {
+      if (currentSkin === 'receipt') {
+        skinStampBadge.textContent = '完结 · MIAO';
+      } else if (currentSkin === 'street') {
+        skinStampBadge.textContent = '★ ALL CLEAR!';
+      } else if (currentSkin === 'luggage') {
+        skinStampBadge.textContent = '✓ CHECKED';
+      }
+      skinStampBadge.hidden = false;
+    } else {
+      skinStampBadge.hidden = true;
+    }
+  }
+
+  if (retroCatStatus) {
+    const isRinging = memoContainer && memoContainer.classList.contains('timer-ringing');
+    if (isRinging) {
+      retroCatStatus.textContent = '=^ÒωÓ^=!';
+    } else if (allTasksDone) {
+      retroCatStatus.textContent = '=^･ω･^= ♪';
+    } else {
+      retroCatStatus.textContent = '=^..^=';
+    }
+  }
+}
+
+function applySkin(skinName) {
+  const normalized = NoteUtilsGlobal && typeof NoteUtilsGlobal.normalizeSkin === 'function'
+    ? NoteUtilsGlobal.normalizeSkin(skinName)
+    : (['receipt', 'street', 'luggage', 'retro'].includes(skinName) ? skinName : 'receipt');
+
+  currentSkin = normalized;
+  [...document.body.classList]
+    .filter(c => c.startsWith('skin-'))
+    .forEach(c => document.body.classList.remove(c));
+  document.body.classList.add(`skin-${normalized}`);
+
+  getSkinChoices().forEach(btn => {
+    const selected = btn.getAttribute('data-skin') === normalized;
+    btn.classList.toggle('active', selected);
+    btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+  });
+
+  updateAppearanceBadge();
+  updateSkinCelebration();
+}
+
 function applyOpacityPreset(preset) {
   const normalized = NoteUtilsGlobal && typeof NoteUtilsGlobal.normalizeOpacityPreset === 'function'
     ? NoteUtilsGlobal.normalizeOpacityPreset(preset)
     : (['solid', 'translucent', 'frosted'].includes(preset) ? preset : 'solid');
 
+  currentOpacityPreset = normalized;
   [...document.body.classList]
     .filter(c => c.startsWith('opacity-'))
     .forEach(c => document.body.classList.remove(c));
   document.body.classList.add(`opacity-${normalized}`);
 
-  if (opacityBadge) {
-    opacityBadge.textContent = OPACITY_LABELS[normalized] || '实纸';
-  }
+  updateAppearanceBadge();
 
   getOpacityButtons().forEach(btn => {
     const selected = btn.getAttribute('data-opacity') === normalized;
@@ -623,6 +701,7 @@ function updateTaskProgress(text) {
   const { done, total } = NoteUtilsGlobal && typeof NoteUtilsGlobal.countTaskProgress === 'function'
     ? NoteUtilsGlobal.countTaskProgress(text)
     : { done: 0, total: 0 };
+  lastTaskCounts = { done, total };
   if (edgeEarProgress) {
     if (total > 0) {
       edgeEarProgress.hidden = false;
@@ -631,10 +710,14 @@ function updateTaskProgress(text) {
       edgeEarProgress.hidden = true;
     }
   }
-  if (!taskPieProgress) return;
+  if (!taskPieProgress) {
+    updateSkinCelebration();
+    return;
+  }
   if (total === 0) {
     taskPieProgress.hidden = true;
     taskPieProgress.classList.remove('all-done');
+    updateSkinCelebration();
     return;
   }
   const metrics = NoteUtilsGlobal && typeof NoteUtilsGlobal.computeTaskRingMetrics === 'function'
@@ -653,6 +736,7 @@ function updateTaskProgress(text) {
     taskPieArc.setAttribute('stroke-dasharray', metrics.circumference.toFixed(3));
     taskPieArc.setAttribute('stroke-dashoffset', metrics.dashOffset.toFixed(3));
   }
+  updateSkinCelebration();
 }
 
 // Switch to preview mode when textarea loses focus
@@ -757,6 +841,7 @@ function updateTimerRingingState() {
     edgeEarTimer.hidden = !(anyDue || anyRunning);
   }
   updateLiveBanner();
+  updateSkinCelebration();
 }
 
 function clearPageTimers(pageUid) {
@@ -967,12 +1052,14 @@ function switchToEditMode(targetLineIndex = -1) {
     const lineEnd = offset + (lines[clamped] ? lines[clamped].length : 0);
     memoTextarea.setSelectionRange(lineEnd, lineEnd);
   }
+  updateSkinCelebration();
 }
 
 function switchToPreviewMode() {
   renderPreview();
   memoTextarea.style.display = 'none';
   memoPreview.style.display = 'block';
+  updateSkinCelebration();
 }
 
 async function copyCodeChip(codeChip) {
@@ -1249,8 +1336,19 @@ pinBtn.addEventListener('click', async () => {
   isPinned = !isPinned;
   pinBtn.classList.toggle('pinned', isPinned);
   pinBtn.setAttribute('aria-pressed', String(isPinned));
+  if (luggageEyeletBtn) {
+    luggageEyeletBtn.classList.toggle('pinned', isPinned);
+    luggageEyeletBtn.setAttribute('aria-pressed', String(isPinned));
+  }
   await safeUpdateNote({ isPinned });
 });
+
+if (luggageEyeletBtn) {
+  luggageEyeletBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pinBtn.click();
+  });
+}
 
 // --- Menus: context menu, theme submenu, page-jump menu -----------------------
 
@@ -1506,6 +1604,7 @@ function isAnyDialogOpen() {
 // Don't show context menu over header/footer buttons, menus, banners, or dialogs
 function contextMenuSuppressed(target) {
   return !!target.closest('.header-actions') || !!target.closest('.color-trigger')
+    || !!target.closest('.luggage-eyelet')
     || !!target.closest('.swatch-popover') || !!target.closest('.memo-footer')
     || !!target.closest('.confirm-overlay') || !!target.closest('.pages-menu')
     || !!target.closest('.live-banner') || !!target.closest('.p-link-pill');
@@ -1739,6 +1838,18 @@ getOpacityButtons().forEach((btn) => {
     applyOpacityPreset(preset);
     hideContextMenu();
     await safeUpdateNote({ opacityPreset: preset });
+  });
+});
+
+// Skin choices (both top popover and context menu)
+getSkinChoices().forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    if (e) e.stopPropagation();
+    const targetSkin = btn.getAttribute('data-skin');
+    if (!targetSkin) return;
+    applySkin(targetSkin);
+    hideContextMenu();
+    void safeUpdateNote({ skin: targetSkin });
   });
 });
 

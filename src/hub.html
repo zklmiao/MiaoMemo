@@ -7,8 +7,16 @@
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="hub.css">
 </head>
-<body>
+<body class="hub-skin-receipt">
+  <div class="hub-retro-dither" id="hubRetroDither" aria-hidden="true"></div>
   <div class="hub-container">
+    <div class="hub-receipt-slot" data-tauri-drag-region aria-hidden="true">
+      <span class="receipt-slot-led" data-tauri-drag-region></span>
+      <span class="receipt-slot-mouth" data-tauri-drag-region></span>
+      <span class="receipt-slot-tag" data-tauri-drag-region>HUB</span>
+    </div>
+    <div class="hub-street-hazard" data-tauri-drag-region aria-hidden="true"></div>
+    <div class="hub-paper-grain" aria-hidden="true"></div>
     <header class="hub-header" data-tauri-drag-region>
       <div class="hub-search-wrap">
         <svg class="hub-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -76,6 +84,15 @@
           <button class="filter-swatch swatch-dark" type="button" data-color="dark" aria-pressed="false" aria-label="墨夜深色" title="墨夜深色"></button>
         </div>
       </div>
+      <div class="hub-filter-row hub-skin-row">
+        <span class="hub-skin-label">窗口风格</span>
+        <div class="hub-skin-switcher" id="hubSkinSwitcher" role="group" aria-label="总览窗口风格">
+          <button class="hub-skin-btn active" type="button" data-hub-skin="receipt" aria-pressed="true">小票</button>
+          <button class="hub-skin-btn" type="button" data-hub-skin="street" aria-pressed="false">磁带</button>
+          <button class="hub-skin-btn" type="button" data-hub-skin="luggage" aria-pressed="false">吊牌</button>
+          <button class="hub-skin-btn" type="button" data-hub-skin="retro" aria-pressed="false">像素</button>
+        </div>
+      </div>
     </div>
 
     <main class="hub-list-wrap" id="hubListWrap">
@@ -90,6 +107,7 @@
       <span class="hub-shortcut-hint">↑↓ 选择 · Enter 打开 · Esc 隐藏</span>
       <span class="hub-shortcut-hint">Ctrl+Alt+K 随时呼出</span>
     </footer>
+    <div class="hub-receipt-sawtooth" aria-hidden="true"></div>
   </div>
 
   <script src="hubUtils.js"></script>

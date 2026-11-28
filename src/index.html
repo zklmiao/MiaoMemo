@@ -8,7 +8,8 @@
   <!-- Outfit loaded locally; Chinese uses Windows system fonts -->
   <link rel="stylesheet" href="fonts.css">
 </head>
-<body class="theme-white opacity-solid">
+<body class="theme-white opacity-solid skin-receipt">
+  <div class="retro-dither-shadow" id="retroDitherShadow" aria-hidden="true"></div>
   <div class="memo-container" id="memoContainer">
     <!-- Edge Dock Vertical Ear (#6, shown when collapsed to left/right edge) -->
     <div class="edge-ear" id="edgeEar" title="移入展开便签" aria-hidden="true">
@@ -19,6 +20,19 @@
         <span class="edge-ear-progress" id="edgeEarProgress" hidden>0/0</span>
       </div>
     </div>
+
+    <!-- Skin 01: Brushed Gunmetal POS Printer Slot -->
+    <div class="receipt-slot" id="receiptSlot" data-tauri-drag-region aria-hidden="true">
+      <span class="receipt-slot-led" data-tauri-drag-region></span>
+      <span class="receipt-slot-mouth" data-tauri-drag-region></span>
+      <span class="receipt-slot-tag" data-tauri-drag-region>POS</span>
+    </div>
+    <!-- Skin 02: Pop-Street Hazard Stripe Bar -->
+    <div class="street-hazard-bar" id="streetHazardBar" data-tauri-drag-region aria-hidden="true"></div>
+    <!-- Skin 03: Satin-Brass Machined Eyelet Ring (aligned with transparent mask hole) -->
+    <button class="luggage-eyelet" id="luggageEyeletBtn" type="button" title="点击黄铜孔切换始终置顶 (Ctrl+Shift+P)" aria-label="黄铜孔始终置顶开关" aria-pressed="false"></button>
+    <!-- Skin 01 / 03 subtle cotton/thermal paper grain overlay -->
+    <div class="paper-grain-overlay" id="paperGrainOverlay" aria-hidden="true"></div>
 
     <!-- Header (32px): Left appearance trigger + drag/shade title strip + 4 core window actions -->
     <header class="memo-header" id="memoHeader" data-tauri-drag-region>
@@ -78,8 +92,15 @@
         </button>
       </div>
 
-      <!-- Merged Appearance Popover (7 Spine Colors + 3 Opacity Presets) -->
+      <!-- Merged Appearance Popover (4 Skins + 7 Spine Colors + 3 Opacity Presets) -->
       <div class="swatch-popover" id="swatchPopover" role="menu" aria-label="外观设置">
+        <div class="ap-label">风格皮肤</div>
+        <div class="skin-grid" id="skinSegmented" role="group" aria-label="风格皮肤">
+          <button class="skin-choice active" type="button" data-skin="receipt" role="menuitemradio" aria-checked="true" tabindex="-1">小票机</button>
+          <button class="skin-choice" type="button" data-skin="street" role="menuitemradio" aria-checked="false" tabindex="-1">街头磁带</button>
+          <button class="skin-choice" type="button" data-skin="luggage" role="menuitemradio" aria-checked="false" tabindex="-1">黄铜吊牌</button>
+          <button class="skin-choice" type="button" data-skin="retro" role="menuitemradio" aria-checked="false" tabindex="-1">复古像素</button>
+        </div>
         <div class="ap-label">色脊主题</div>
         <div class="ap-swatches" role="group" aria-label="主题颜色">
           <button class="theme-swatch swatch-white" type="button" data-color="white" role="menuitemradio" aria-checked="true" aria-label="经典白" title="经典白" tabindex="-1"></button>
@@ -117,6 +138,7 @@
       <label for="memoTextarea" class="sr-only">便签内容（支持 Markdown）</label>
       <textarea class="memo-textarea" id="memoTextarea" placeholder="在此输入便签内容，支持 Markdown 与 - [ ] 任务…" aria-label="便签内容，支持 Markdown"></textarea>
       <div class="memo-preview" id="memoPreview" aria-label="便签预览，点击进入编辑"></div>
+      <div class="skin-stamp-badge" id="skinStampBadge" aria-hidden="true" hidden></div>
     </main>
 
     <!-- Footer Status, SVG Ring Progress & Page Navigation Bar (28px) -->
@@ -138,6 +160,7 @@
             <polyline points="9 18 15 12 9 6"/>
           </svg>
         </button>
+        <span class="retro-cat-status" id="retroCatStatus" title="喵喵状态" aria-hidden="true">=^..^=</span>
       </div>
 
       <div class="footer-right actions-container">
@@ -162,6 +185,7 @@
         </button>
       </div>
     </footer>
+    <div class="receipt-sawtooth" id="receiptSawtooth" aria-hidden="true"></div>
 
     <!-- Missing note / load failure state (editor & footer hidden via body.note-unavailable) -->
     <div class="memo-state" id="memoState" hidden>
@@ -219,6 +243,13 @@
         拆分当前页为新便签
       </div>
       <div class="menu-separator"></div>
+      <div class="menu-section-label">风格皮肤</div>
+      <div class="menu-skin-row" id="contextSkinGroup" role="group" aria-label="风格皮肤">
+        <button class="skin-choice active" type="button" data-skin="receipt" role="menuitemradio" aria-checked="true" tabindex="-1">小票</button>
+        <button class="skin-choice" type="button" data-skin="street" role="menuitemradio" aria-checked="false" tabindex="-1">磁带</button>
+        <button class="skin-choice" type="button" data-skin="luggage" role="menuitemradio" aria-checked="false" tabindex="-1">吊牌</button>
+        <button class="skin-choice" type="button" data-skin="retro" role="menuitemradio" aria-checked="false" tabindex="-1">像素</button>
+      </div>
       <div class="menu-section-label">主题颜色</div>
       <div class="menu-swatches" id="themeSubmenu" role="group" aria-label="主题列表">
         <button class="theme-swatch swatch-white" type="button" data-color="white" role="menuitemradio" aria-checked="true" aria-label="经典白" title="经典白" tabindex="-1"></button>

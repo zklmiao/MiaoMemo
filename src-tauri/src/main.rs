@@ -755,6 +755,49 @@ fn detached_note_position(app: &AppHandle, source: &Note) -> (f64, f64) {
     cascade_base(&work, slot)
 }
 
+#[cfg(target_os = "windows")]
+fn strip_windows_dwm_frame(window: &tauri::WebviewWindow) {
+    use std::ffi::c_void;
+
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: *mut c_void,
+            dw_attribute: u32,
+            pv_attribute: *const c_void,
+            cb_attribute: u32,
+        ) -> i32;
+    }
+
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWCP_DONOTROUND: u32 = 1;
+    const DWMWA_BORDER_COLOR: u32 = 34;
+    const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
+
+    if let Ok(hwnd) = window.hwnd() {
+        let raw_hwnd = hwnd.0 as *mut c_void;
+        unsafe {
+            let corner = DWMWCP_DONOTROUND;
+            let _ = DwmSetWindowAttribute(
+                raw_hwnd,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &corner as *const u32 as *const c_void,
+                std::mem::size_of::<u32>() as u32,
+            );
+            let border = DWMWA_COLOR_NONE;
+            let _ = DwmSetWindowAttribute(
+                raw_hwnd,
+                DWMWA_BORDER_COLOR,
+                &border as *const u32 as *const c_void,
+                std::mem::size_of::<u32>() as u32,
+            );
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn strip_windows_dwm_frame(_window: &tauri::WebviewWindow) {}
+
 fn create_note_window(app: &AppHandle, note: &Note) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window(&note.id) {
         let _ = window.unminimize();
@@ -828,6 +871,7 @@ fn create_note_window(app: &AppHandle, note: &Note) -> tauri::Result<()> {
         .min_inner_size(MIN_WINDOW_WIDTH, min_height)
         .decorations(false)
         .transparent(true)
+        .shadow(false)
         .always_on_top(note.is_pinned || note.dock_edge.is_some())
         .skip_taskbar(true)
         .resizable(!note.is_shaded)
@@ -836,6 +880,8 @@ fn create_note_window(app: &AppHandle, note: &Note) -> tauri::Result<()> {
         .on_navigation(is_local_origin)
         .on_new_window(|_url, _features| tauri::webview::NewWindowResponse::Deny)
         .build()?;
+
+    strip_windows_dwm_frame(&window);
 
     let app_handle = app.clone();
     let label = note.id.clone();
@@ -1129,6 +1175,7 @@ fn spawn_set_shaded_window(
                 MIN_EXPANDED_HEIGHT,
             )));
         }
+        strip_windows_dwm_frame(&window);
     });
 }
 
@@ -1153,6 +1200,7 @@ fn open_or_show_hub_window(app: &AppHandle) -> tauri::Result<()> {
     .center()
     .decorations(false)
     .transparent(true)
+    .shadow(false)
     .always_on_top(true)
     .skip_taskbar(true)
     .resizable(true)
@@ -1161,6 +1209,8 @@ fn open_or_show_hub_window(app: &AppHandle) -> tauri::Result<()> {
     .on_navigation(is_local_origin)
     .on_new_window(|_url, _features| tauri::webview::NewWindowResponse::Deny)
     .build()?;
+
+    strip_windows_dwm_frame(&window);
 
     let app_handle = app.clone();
     window.on_window_event(move |event| match event {

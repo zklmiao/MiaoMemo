@@ -210,7 +210,12 @@ async function run() {
   assert.strictEqual(skinStampBadge.textContent, '完结 · MIAO');
   assert.strictEqual(retroCatStatus.textContent, '=^･ω･^= ♪');
 
-  // 3. 切换皮肤（street / luggage / retro）应更新 body 类名、触发 updateNote({ skin }) 并更新印章与徽章
+  // 3. 左键点击外观入口按钮可打开浮层，并可切换皮肤（street / luggage / retro）
+  const colorTriggerBtn = getEl('colorTriggerBtn');
+  const swatchPopover = getEl('swatchPopover');
+  colorTriggerBtn.dispatch('click', { detail: 1 });
+  assert.ok(swatchPopover.classList.contains('open'), '点击外观入口应打开浮层');
+
   skinChoiceButtons[1].click();
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(documentMock.body.classList.contains('skin-street'));

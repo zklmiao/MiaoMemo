@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiaoMemo 便签 UI 重设计原型 v3（含 1/2/4/6/7 五大新特性 UI 稿）</title>
+<style>
+/* ============================================================
+   MiaoMemo 便签 UI 重设计原型 v3
+   核心概念：Tactile Desk Card（磨砂托盘 + 实体卡纸 + 2.5px 装订线）
+   本次新增 UI 稿覆盖：
+     #1 行内倒计时与轻提醒 (@15m / @14:30)
+     #2 代码/命令一键复制胶囊 (`code` 单击即复制)
+     #4 长链接智能胶囊化 (https://... -> domain › path)
+     #6 屏幕边缘磁吸抽屉 (贴边缩为 24px 垂直书签耳，悬停滑出)
+     #7 剪贴板连环收集模式 (顶栏脉冲开关 + 外部复制自动追加高亮)
+   ============================================================ */
+:root {
+  --font-ui: "Outfit", "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-content: "Outfit", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", "Courier New", monospace;
+
+  --fs-title: 15.5px;
+  --fs-h1: 17.5px;
+  --fs-h2: 15.5px;
+  --fs-body: 14.5px;
+  --fs-small: 12px;
+  --fs-code: 12.5px;
+
+  --radius-window: 13px;
+  --radius-paper: 9px;
+  --radius-control: 6px;
+  --motion-fast: 140ms;
+  --motion-slide: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  --desk-bg: #E8E6F0;
+  --desk-ink: #433F54;
+  --desk-panel: rgba(255, 255, 255, 0.78);
+  --desk-border: rgba(31, 35, 48, 0.13);
+}
+
+body.desk-dark {
+  --desk-bg: #14161D;
+  --desk-ink: #C9D0DE;
+  --desk-panel: rgba(32, 36, 46, 0.86);
+  --desk-border: rgba(255, 255, 255, 0.13);
+}
+
+/* ---------- 7 套主题色板 ---------- */
+.note[data-theme="white"] {
+  --slab: rgba(244, 245, 248, 0.88);
+  --slab-border: rgba(255, 255, 255, 0.75);
+  --paper: rgba(253, 253, 253, 0.96);
+  --paper-border: rgba(28, 32, 41, 0.08);
+  --ink: #1C2029;
+  --ink-2: rgba(28, 32, 41, 0.62);
+  --ink-3: rgba(28, 32, 41, 0.36);
+  --line: rgba(28, 32, 41, 0.08);
+  --line-strong: rgba(28, 32, 41, 0.20);
+  --accent: #0F6CBD;
+  --accent-soft: rgba(15, 108, 189, 0.11);
+  --hover-bg: rgba(28, 32, 41, 0.07);
+  --code-bg: rgba(28, 32, 41, 0.055);
+  --menu-bg: rgba(255, 255, 255, 0.97);
+  --danger: #C8373B;
+  --warn: #B85D00;
+  --warn-soft: rgba(184, 93, 0, 0.14);
+  --success: #137A46;
+  --success-soft: rgba(19, 122, 70, 0.13);
+}
+.note[data-theme="yellow"] {
+  --slab: rgba(252, 232, 168, 0.86);
+  --slab-border: rgba(255, 248, 224, 0.78);
+  --paper: rgba(255, 253, 243, 0.96);
+  --paper-border: rgba(154, 91, 6, 0.11);
+  --ink: #241E14;
+  --ink-2: rgba(36, 30, 20, 0.62);
+  --ink-3: rgba(36, 30, 20, 0.36);
+  --line: rgba(36, 30, 20, 0.08);
+  --line-strong: rgba(36, 30, 20, 0.20);
+  --accent: #9A5B06;
+  --accent-soft: rgba(154, 91, 6, 0.12);
+  --hover-bg: rgba(36, 30, 20, 0.07);
+  --code-bg: rgba(154, 91, 6, 0.075);
+  --menu-bg: rgba(255, 253, 246, 0.97);
+  --danger: #C8373B;
+  --warn: #B85D00;
+  --warn-soft: rgba(184, 93, 0, 0.15);
+  --success: #137A46;
+  --success-soft: rgba(19, 122, 70, 0.13);
+}
+.note[data-theme="pink"] {
+  --slab: rgba(252, 206, 218, 0.86);
+  --slab-border: rgba(255, 238, 243, 0.78);
+  --paper: rgba(255, 248, 250, 0.96);
+  --paper-border: rgba(173, 47, 80, 0.10);
+  --ink: #281B20;
+  --ink-2: rgba(40, 27, 32, 0.62);
+  --ink-3: rgba(40, 27, 32, 0.36);
+  --line: rgba(40, 27, 32, 0.08);
+  --line-strong: rgba(40, 27, 32, 0.20);
+  --accent: #AD2F50;
+  --accent-soft: rgba(173, 47, 80, 0.11);
+  --hover-bg: rgba(40, 27, 32, 0.07);
+  --code-bg: rgba(173, 47, 80, 0.07);
+  --menu-bg: rgba(255, 250, 251, 0.97);
+  --danger: #C8373B;
+  --warn: #B85D00;
+  --warn-soft: rgba(184, 93, 0, 0.14);
+  --success: #137A46;
+  --success-soft: rgba(19, 122, 70, 0.13);
+}
+.note[data-theme="blue"] {
+  --slab: rgba(198, 226, 250, 0.86);
+  --slab-border: rgba(236, 247, 255, 0.78);
+  --paper: rgba(247, 251, 255, 0.96);
+  --paper-border: rgba(21, 96, 174, 0.10);
+  --ink: #172230;
+  --ink-2: rgba(23, 34, 48, 0.62);
+  --ink-3: rgba(23, 34, 48, 0.36);
+  --line: rgba(23, 34, 48, 0.08);
+  --line-strong: rgba(23, 34, 48, 0.20);
+  --accent: #1560AE;
+  --accent-soft: rgba(21, 96, 174, 0.11);
+  --hover-bg: rgba(23, 34, 48, 0.07);
+  --code-bg: rgba(21, 96, 174, 0.07);
+  --menu-bg: rgba(249, 252, 255, 0.97);
+  --danger: #C8373B;
+  --warn: #B85D00;
+  --warn-soft: rgba(184, 93, 0, 0.14);
+  --success: #137A46;
+  --success-soft: rgba(19, 122, 70, 0.13);
+}
+.note[data-theme="green"] {
+  --slab: rgba(198, 239, 208, 0.86);
+  --slab-border: rgba(236, 252, 240, 0.78);
+  --paper: rgba(246, 252, 248, 0.96);
+  --paper-border: rgba(18, 117, 66, 0.10);
+  --ink: #16261E;
+  --ink-2: rgba(22, 38, 30, 0.62);
+  --ink-3: rgba(22, 38, 30, 0.36);
+  --line: rgba(22, 38, 30, 0.08);
+  --line-strong: rgba(22, 38, 30, 0.20);
+  --accent: #127542;
+  --accent-soft: rgba(18, 117, 66, 0.11);
+  --hover-bg: rgba(22, 38, 30, 0.07);
+  --code-bg: rgba(18, 117, 66, 0.07);
+  --menu-bg: rgba(248, 253, 249, 0.97);
+  --danger: #C8373B;
+  --warn: #B85D00;
+  --warn-soft: rgba(184, 93, 0, 0.14);
+  --success: #137A46;
+  --success-soft: rgba(19, 122, 70, 0.13);
+}
+.note[data-theme="purple"] {
+  --slab: rgba(227, 208, 248, 0.86);
+  --slab-border: rgba(246, 239, 255, 0.78);
+  --paper: rgba(251, 249, 255, 0.96);
+  --paper-border: rgba(116, 56, 188, 0.10);
+  --ink: #221B2E;
+  --ink-2: rgba(34, 27, 46, 0.62);
+  --ink-3: rgba(34, 27, 46, 0.36);
+  --line: rgba(34, 27, 46, 0.08);
+  --line-strong: rgba(34, 27, 46, 0.20);
+  --accent: #7438BC;
+  --accent-soft: rgba(116, 56, 188, 0.11);
+  --hover-bg: rgba(34, 27, 46, 0.07);
+  --code-bg: rgba(116, 56, 188, 0.07);
+  --menu-bg: rgba(252, 250, 255, 0.97);
+  --danger: #C8373B;
+  --warn: #B85D00;
+  --warn-soft: rgba(184, 93, 0, 0.14);
+  --success: #137A46;
+  --success-soft: rgba(19, 122, 70, 0.13);
+}
+.note[data-theme="dark"] {
+  --slab: rgba(28, 31, 38, 0.92);
+  --slab-border: rgba(255, 255, 255, 0.12);
+  --paper: rgba(35, 39, 48, 0.97);
+  --paper-border: rgba(255, 255, 255, 0.07);
+  --ink: #ECEFF4;
+  --ink-2: rgba(236, 239, 244, 0.62);
+  --ink-3: rgba(236, 239, 244, 0.36);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --accent: #6CB6FF;
+  --accent-soft: rgba(108, 182, 255, 0.16);
+  --hover-bg: rgba(255, 255, 255, 0.08);
+  --code-bg: rgba(255, 255, 255, 0.08);
+  --menu-bg: rgba(38, 42, 52, 0.98);
+  --danger: #F06468;
+  --warn: #F2A93B;
+  --warn-soft: rgba(242, 169, 59, 0.18);
+  --success: #4CC38A;
+  --success-soft: rgba(76, 195, 138, 0.16);
+}
+
+/* ---------- 舞台与模拟显示器视口 ---------- */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font-ui);
+  background: var(--desk-bg);
+  color: var(--desk-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 16px 28px;
+  min-height: 100vh;
+  transition: background 180ms ease;
+}
+
+.viewer {
+  width: min(980px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--desk-panel);
+  border: 1px solid var(--desk-border);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+}
+.bar-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bar-label { opacity: 0.72; font-weight: 600; }
+.bar-sep { width: 1px; height: 14px; background: var(--desk-border); }
+.chip-row { display: inline-flex; gap: 5px; }
+.chip {
+  width: 17px; height: 17px;
+  border-radius: 50%;
+  border: 1px solid rgba(28, 32, 41, 0.25);
+  cursor: pointer;
+  padding: 0;
+}
+.chip[aria-pressed="true"] { outline: 2px solid var(--desk-ink); outline-offset: 2px; }
+.pill-btn {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--desk-border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.pill-btn:hover { background: rgba(127, 127, 127, 0.14); }
+.pill-btn[aria-pressed="true"] {
+  background: var(--desk-ink);
+  color: var(--desk-bg);
+  border-color: transparent;
+}
+.pill-btn.accent-cta {
+  border-color: rgba(15, 108, 189, 0.35);
+  font-weight: 600;
+}
+
+/* 模拟显示器屏幕框（用于直观演示 #6 屏幕边缘磁吸抽屉） */
+.monitor-stage {
+  position: relative;
+  width: min(860px, 100%);
+  height: 460px;
+  border-radius: 16px;
+  border: 1px solid var(--desk-border);
+  background: rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body.desk-dark .monitor-stage {
+  background: rgba(16, 18, 25, 0.72);
+}
+
+.ide-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--desk-ink);
+  padding: 22px 28px;
+  white-space: pre;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* 屏幕右边缘磁吸指示线 (#6) */
+.edge-snap-line {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  right: 0;
+  width: 3px;
+  border-radius: 3px 0 0 3px;
+  background: #0F6CBD;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+.monitor-stage.edge-near .edge-snap-line { opacity: 0.85; }
+
+/* ---------- 便签窗口本体 ---------- */
+.note {
+  position: relative;
+  width: 310px;
+  height: 365px;
+  border-radius: var(--radius-window);
+  background: var(--slab);
+  border: 1px solid var(--slab-border);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    0 16px 38px -10px rgba(15, 18, 28, 0.30),
+    0 2px 6px rgba(15, 18, 28, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  color: var(--ink);
+  transition:
+    width 180ms ease,
+    height 180ms ease,
+    transform var(--motion-slide),
+    right var(--motion-slide),
+    border-radius 180ms ease;
+}
+.note[data-size="min"] { width: 220px; height: 180px; }
+.note[data-size="default"] { width: 310px; height: 365px; }
+.note[data-size="wide"] { width: 380px; height: 430px; }
+.note.shaded { height: 38px !important; }
+.note.shaded .paper-wrap,
+.note.shaded .note-foot { display: none; }
+
+/* ============================================================
+   特性 #6：屏幕边缘磁吸抽屉（Edge Auto-Hide Dock）
+   贴在屏幕右缘时，鼠标离开自动滑入屏幕外，仅露出 26px 垂直书签耳
+   ============================================================ */
+.note.docked-right {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: none;
+}
+.note.docked-right.dock-collapsed {
+  transform: translateX(calc(100% - 26px));
+  cursor: pointer;
+}
+/* 垂直书签耳（仅在贴边折叠态显露在左侧 26px 露头处） */
+.edge-ear {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 26px;
+  z-index: 60;
+  background: var(--slab);
+  border-right: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+.note.docked-right.dock-collapsed .edge-ear {
+  opacity: 1;
+  pointer-events: auto;
+}
+.edge-ear-title {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 1.5px;
+  max-height: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edge-ear-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.edge-ear-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.edge-ear-dot.ringing {
+  background: var(--warn);
+  animation: pulseDot 1s infinite;
+}
+
+/* ---------- 顶栏：36px ---------- */
+.note-head {
+  flex-shrink: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 10px;
+  gap: 6px;
+  cursor: grab;
+  position: relative;
+}
+.head-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.color-trigger {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.color-trigger:hover { background: var(--hover-bg); }
+.color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 2.5px var(--line-strong);
+}
+
+/* ============================================================
+   特性 #7：剪贴板连环收集模式开关（Auto-Paste Collector）
+   平时是安静的图标钮；开启后展开为脉冲胶囊 [● 收集中 3]
+   ============================================================ */
+.collector-btn {
+  height: 22px;
+  min-width: 24px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.collector-btn:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+.collector-btn .c-label { display: none; }
+.collector-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0 8px;
+}
+.collector-btn[aria-pressed="true"] .c-label {
+  display: inline;
+  font-variant-numeric: tabular-nums;
+}
+.collector-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: none;
+}
+.collector-btn[aria-pressed="true"] .collector-pulse {
+  display: inline-block;
+  animation: pulseDot 1.2s infinite;
+}
+.collector-btn[aria-pressed="true"] svg { display: none; }
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.38); opacity: 0.45; }
+}
+
+.shade-title {
+  display: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.note.shaded .shade-title { display: block; }
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.icon-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  padding: 0;
+  transition: background var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+.icon-btn:hover:not(:disabled) { background: var(--hover-bg); color: var(--ink); }
+.icon-btn:disabled { opacity: 0.28; cursor: default; }
+.icon-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.icon-btn.danger:hover { background: var(--danger); color: #FFFFFF; }
+
+/* 顶栏快捷色板 */
+.swatch-popover {
+  position: absolute;
+  top: 34px;
+  left: 10px;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 8px 22px -4px rgba(15, 18, 28, 0.26);
+}
+.swatch-popover.open { display: flex; }
+.sw {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid rgba(28, 32, 41, 0.22);
+  cursor: pointer;
+  padding: 0;
+}
+.sw[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 内层卡纸 ---------- */
+.paper-wrap {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-height: 0;
+  padding: 0 8px;
+  display: flex;
+}
+.paper {
+  position: relative;
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-height: 0;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--paper-border);
+  border-top: 2.5px solid var(--accent);
+  border-radius: var(--radius-paper);
+  box-shadow: 0 1px 3px rgba(15, 18, 28, 0.06);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: border-top-color 180ms ease;
+}
+/* 倒计时到点时，装订顶边变为暖橙色呼吸提醒 (#1) */
+.note.timer-ringing .paper {
+  border-top-color: var(--warn);
+}
+
+.title-row {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.page-title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-content);
+  font-size: var(--fs-title);
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0;
+}
+.page-title::placeholder { color: var(--ink-3); font-weight: 400; }
+
+.task-progress {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  background: var(--hover-bg);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.task-progress.all-done { color: var(--accent); background: var(--accent-soft); }
+.task-progress[hidden] { display: none; }
+
+.content-area {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.editor, .preview {
+  width: 100%;
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-height: 0;
+  padding: 8px 12px 14px;
+  font-family: var(--font-content);
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.editor {
+  display: none;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+}
+.note.editing .editor { display: block; }
+.note.editing .preview { display: none; }
+
+.preview { user-select: text; cursor: text; }
+.preview::-webkit-scrollbar,
+.editor::-webkit-scrollbar { width: 4px; }
+.preview::-webkit-scrollbar-thumb,
+.editor::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+}
+
+/* 预览基础排版 */
+.p-h1 { font-size: var(--fs-h1); font-weight: 650; line-height: 1.35; margin: 2px 0 4px; }
+.p-h2 { font-size: var(--fs-h2); font-weight: 600; line-height: 1.4; margin: 4px 0 2px; }
+.p-line { min-height: 1.65em; white-space: pre-wrap; word-break: break-word; }
+.p-gap { height: 6px; }
+.p-hr { border: none; border-top: 1px solid var(--line-strong); margin: 7px 0; }
+.p-quote {
+  border-left: 2.5px solid var(--accent);
+  padding-left: 9px;
+  margin: 3px 0;
+  color: var(--ink-2);
+}
+
+/* 新追加的剪贴板收集行高亮闪动 (#7) */
+.clipped-flash {
+  animation: highlightLine 1.4s ease-out;
+  border-radius: 4px;
+}
+@keyframes highlightLine {
+  0% { background-color: var(--accent-soft); }
+  100% { background-color: transparent; }
+}
+
+/* ============================================================
+   特性 #2：代码 / 命令「一键复制胶囊」（One-Click Copy Chip）
+   静默内凹纸感，悬停显露复制微标，单击直接复制并变身 ✓
+   ============================================================ */
+.p-code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  line-height: 1.35;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 1px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  vertical-align: baseline;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+.p-code-chip:hover {
+  border-color: var(--accent);
+}
+.p-code-chip .copy-glyph {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  transition: color 120ms ease;
+}
+.p-code-chip:hover .copy-glyph { color: var(--accent); }
+.p-code-chip.copied {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+.p-code-chip.copied .copy-glyph { color: var(--success); }
+
+/* ============================================================
+   特性 #4：长链接智能胶囊化（Smart Link Pill）
+   将冗长 URL 折叠为「↗ domain › path」，单行截断不撑爆 300px 小窗
+   ============================================================ */
+.p-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 1px 8px 1px 6px;
+  text-decoration: none;
+  cursor: pointer;
+  vertical-align: bottom;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.p-link-pill:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.p-link-icon {
+  color: var(--accent);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.p-link-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.p-link-domain { font-weight: 600; }
+.p-link-sep { opacity: 0.45; margin: 0 3px; }
+.p-link-path { color: var(--ink-2); }
+
+/* ============================================================
+   特性 #1：行内倒计时与轻提醒胶囊（Inline Timer & Reminder）
+   唯一带有色彩底衬的行内动态组件，支持运行中 / 暂停 / 到点提醒三态
+   ============================================================ */
+.p-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  padding: 1px 8px 1px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  vertical-align: baseline;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.p-timer-pill[data-state="running"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(15, 108, 189, 0.18);
+}
+.p-timer-pill[data-state="paused"] {
+  background: var(--hover-bg);
+  color: var(--ink-2);
+  border-color: var(--line);
+}
+.p-timer-pill[data-state="due"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: var(--warn);
+  animation: timerShake 1.4s ease-in-out infinite;
+}
+.timer-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.p-timer-pill[data-state="running"] .timer-dot {
+  animation: pulseDot 1.2s infinite;
+}
+@keyframes timerShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-1.5px); }
+  40% { transform: translateX(1.5px); }
+  60% { transform: translateX(-1px); }
+}
+
+/* 任务项与列表 */
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 0;
+}
+.task-box {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+  border-radius: 4.5px;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.task-box[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.task-box svg { opacity: 0; }
+.task-box[aria-checked="true"] svg { opacity: 1; }
+.task-text { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; }
+.task.done .task-text {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+.task.done .p-timer-pill {
+  opacity: 0.45;
+  animation: none;
+}
+
+.p-list {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 1.5px 0;
+}
+.p-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  margin-top: 10px;
+}
+
+/* 非阻塞底部轻提示 Toast（供复制、清理、收集、到点复用） */
+.memo-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%) translateY(6px);
+  z-index: 80;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 11px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.memo-toast.show {
+  opacity: 0.94;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ---------- 底栏：34px ---------- */
+.note-foot {
+  flex-shrink: 0;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 6px;
+  font-size: var(--fs-small);
+}
+.pager { display: flex; align-items: center; gap: 1px; }
+.pager .icon-btn { width: 22px; height: 24px; }
+.page-count {
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  border-radius: var(--radius-control);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.page-count:hover { background: var(--hover-bg); color: var(--ink); }
+.foot-right { display: flex; align-items: center; gap: 2px; }
+
+/* 特性图例卡片区 */
+.spec-grid {
+  width: min(860px, 100%);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 8px;
+}
+.spec-card {
+  background: var(--desk-panel);
+  border: 1px solid var(--desk-border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.spec-card strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<div class="viewer">
+  <!-- 顶部检视控制栏 -->
+  <div class="viewer-bar" role="toolbar" aria-label="原型检视控制栏">
+    <div class="bar-group">
+      <span class="bar-label">主题</span>
+      <div class="chip-row" id="stageThemes">
+        <button class="chip" data-theme="yellow" style="background:#F8D476" aria-pressed="true" title="暖阳黄"></button>
+        <button class="chip" data-theme="white" style="background:#F3F4F6" aria-pressed="false" title="经典白"></button>
+        <button class="chip" data-theme="pink" style="background:#F7AFC2" aria-pressed="false" title="蜜桃粉"></button>
+        <button class="chip" data-theme="blue" style="background:#A5D0F6" aria-pressed="false" title="晴空蓝"></button>
+        <button class="chip" data-theme="green" style="background:#A8E2B7" aria-pressed="false" title="薄荷绿"></button>
+        <button class="chip" data-theme="purple" style="background:#CFAFF2" aria-pressed="false" title="薰衣紫"></button>
+        <button class="chip" data-theme="dark" style="background:#2B303B" aria-pressed="false" title="墨夜深色"></button>
+      </div>
+    </div>
+    <span class="bar-sep"></span>
+    <div class="bar-group">
+      <span class="bar-label">新特性交互演示</span>
+      <button class="pill-btn accent-cta" id="simTimerDueBtn" type="button">🔔 触发 #1 倒计时到点</button>
+      <button class="pill-btn accent-cta" id="simEdgeDockBtn" type="button" aria-pressed="false">📐 演示 #6 贴右缘抽屉</button>
+      <button class="pill-btn accent-cta" id="simClipCaptureBtn" type="button">📋 模拟 #7 外部 Ctrl+C</button>
+    </div>
+    <span class="bar-sep"></span>
+    <div class="bar-group">
+      <button class="pill-btn" id="toggleDeskBtn" type="button" aria-pressed="false">深色 IDE 桌面</button>
+    </div>
+  </div>
+
+  <!-- 模拟显示器桌面区域（支持贴边抽屉缩回/滑出演示） -->
+  <div class="monitor-stage" id="monitorStage">
+    <div class="ide-backdrop" aria-hidden="true">// Windows Desktop Monitor Viewport (860×460)
+// 右键或点击上方按钮可体验：#1 倒计时胶囊 · #2 代码一键复制 · #4 长链接智能缩短 · #6 贴边抽屉 · #7 剪贴板连环收集
+
+fn handle_window_moved(window: &amp;WebviewWindow, pos: LogicalPosition&lt;f64&gt;, work_area: LogicalRect) {
+    const SNAP_THRESHOLD: f64 = 8.0;
+    if (work_area.x + work_area.w) - (pos.x + width) &lt;= SNAP_THRESHOLD {
+        dock_to_edge(window, DockEdge::Right);
+    }
+}</div>
+    <div class="edge-snap-line" aria-hidden="true"></div>
+
+    <!-- 便签窗口本体 -->
+    <article class="note" id="note" data-theme="yellow" data-size="default" aria-label="MiaoMemo 便签窗口">
+      <!-- 特性 #6：贴边折叠态露出的 26px 垂直书签耳 -->
+      <div class="edge-ear" id="edgeEar" title="鼠标移入滑出便签">
+        <span class="edge-ear-dot" id="earDot"></span>
+        <span class="edge-ear-title" id="earTitle">发布与联调</span>
+        <div class="edge-ear-badges">
+          <span id="earTimer">⏳</span>
+          <span id="earProgress">1/3</span>
+        </div>
+      </div>
+
+      <!-- 顶栏 36px -->
+      <header class="note-head" id="noteHead" title="双击顶栏卷起/展开">
+        <div class="head-left">
+          <button class="color-trigger" id="colorTrigger" type="button" title="切换便签颜色" aria-label="切换便签颜色">
+            <span class="color-dot" aria-hidden="true"></span>
+          </button>
+          <!-- 特性 #7：剪贴板连环收集模式开关 -->
+          <button class="collector-btn" id="collectorBtn" type="button" title="开启剪贴板连环收集：外部 Ctrl+C 自动追加到本页" aria-pressed="false">
+            <span class="collector-pulse" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/>
+              <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+              <path d="M12 11v6M9 14l3 3 3-3"/>
+            </svg>
+            <span class="c-label" id="collectorCountLabel">收集中 0</span>
+          </button>
+          <span class="shade-title" id="shadeTitle">发布与联调</span>
+        </div>
+
+        <div class="head-actions">
+          <button class="icon-btn" id="dockBtn" type="button" title="贴边自动隐藏抽屉 (#6)" aria-label="贴边自动隐藏" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="16" y1="4" x2="16" y2="20"/><polyline points="11 9 14 12 11 15"/></svg>
+          </button>
+          <button class="icon-btn" id="pinBtn" type="button" title="始终置顶" aria-label="始终置顶" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h-6l-.7 5.3L5 12v1.6h6.4V20l.6.6.6-.6v-6.4H19V12l-3.3-2.7L15 4z"/></svg>
+          </button>
+          <button class="icon-btn" id="newNoteBtn" type="button" title="新建便签窗口" aria-label="新建便签窗口">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="14" rx="2.5"/><path d="M10 8.5v5M7.5 11h5"/><path d="M17 9h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-1"/></svg>
+          </button>
+          <button class="icon-btn danger" id="closeBtn" type="button" title="关闭便签" aria-label="关闭便签">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        <div class="swatch-popover" id="swatchPopover" role="menu">
+          <button class="sw" data-sw="white" style="background:#F3F4F6" aria-label="经典白"></button>
+          <button class="sw" data-sw="yellow" style="background:#F8D476" aria-label="暖阳黄"></button>
+          <button class="sw" data-sw="pink" style="background:#F7AFC2" aria-label="蜜桃粉"></button>
+          <button class="sw" data-sw="blue" style="background:#A5D0F6" aria-label="晴空蓝"></button>
+          <button class="sw" data-sw="green" style="background:#A8E2B7" aria-label="薄荷绿"></button>
+          <button class="sw" data-sw="purple" style="background:#CFAFF2" aria-label="薰衣紫"></button>
+          <button class="sw" data-sw="dark" style="background:#2B303B" aria-label="墨夜深色"></button>
+        </div>
+      </header>
+
+      <!-- 内层卡纸 -->
+      <div class="paper-wrap">
+        <main class="paper">
+          <div class="title-row">
+            <input class="page-title" id="pageTitle" type="text" value="发布与联调" placeholder="页标题…" aria-label="页标题">
+            <span class="task-progress" id="taskProgress">1/3</span>
+          </div>
+          <div class="content-area">
+            <textarea class="editor" id="editor" aria-label="便签内容"></textarea>
+            <div class="preview" id="preview" aria-label="便签预览"></div>
+          </div>
+        </main>
+      </div>
+
+      <!-- 底部轻提示 Toast -->
+      <div class="memo-toast" id="memoToast" role="status" aria-live="polite"></div>
+
+      <!-- 底栏 34px -->
+      <footer class="note-foot">
+        <div class="pager">
+          <button class="icon-btn" id="prevBtn" type="button" disabled aria-label="上一页">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8.5 12l6 6"/></svg>
+          </button>
+          <button class="page-count" id="pageCount" type="button">1 / 1</button>
+          <button class="icon-btn" id="nextBtn" type="button" disabled aria-label="下一页">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="foot-right">
+          <button class="icon-btn" id="addPageBtn" type="button" title="新建下一页" aria-label="新建下一页">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg>
+          </button>
+          <button class="icon-btn" id="delPageBtn" type="button" disabled title="删除当前页" aria-label="删除当前页">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2m3 0-.7 12a1.5 1.5 0 0 1-1.5 1.5H8.7A1.5 1.5 0 0 1 7.2 19L6.5 7"/></svg>
+          </button>
+        </div>
+      </footer>
+    </article>
+  </div>
+
+  <!-- 五大新特性视觉规范与交互说明卡 -->
+  <div class="spec-grid">
+    <div class="spec-card">
+      <strong>#1 行内倒计时胶囊</strong>
+      输入 <code>@15m</code> 或 <code>@14:30</code> 自动渲染为动态胶囊；单击暂停/继续，到点变为暖橙脉冲并高亮纸面顶边。
+    </div>
+    <div class="spec-card">
+      <strong>#2 代码一键复制胶囊</strong>
+      <code>`命令/账号`</code> 带有内凹纸感与微标，预览态<strong>单击直接复制</strong>并变身绿色 <code>✓ 已复制</code>，不误进编辑态。
+    </div>
+    <div class="spec-card">
+      <strong>#4 长链接智能缩短</strong>
+      长 URL 自动折叠为 <code>↗ domain › 尾段</code> 单行胶囊，左键打开浏览器，右键直接复制原链接。
+    </div>
+    <div class="spec-card">
+      <strong>#6 屏幕边缘磁吸抽屉</strong>
+      拖至屏幕边缘自动吸附；鼠标移开缩为 <code>26px</code> 垂直书签耳（露出标题+倒计时+进度），移入秒滑出。
+    </div>
+    <div class="spec-card">
+      <strong>#7 剪贴板连环收集</strong>
+      点击顶栏漏斗按钮变成脉冲胶囊 <code>[● 收集中 N]</code>，外部每次 <code>Ctrl+C</code> 自动追加到本页底部并高亮。
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const note = document.getElementById("note");
+  const monitorStage = document.getElementById("monitorStage");
+  const pageTitle = document.getElementById("pageTitle");
+  const editor = document.getElementById("editor");
+  const preview = document.getElementById("preview");
+  const taskProgress = document.getElementById("taskProgress");
+  const memoToast = document.getElementById("memoToast");
+  const collectorBtn = document.getElementById("collectorBtn");
+  const collectorCountLabel = document.getElementById("collectorCountLabel");
+  const dockBtn = document.getElementById("dockBtn");
+  const simEdgeDockBtn = document.getElementById("simEdgeDockBtn");
+  const earTitle = document.getElementById("earTitle");
+  const earProgress = document.getElementById("earProgress");
+  const earDot = document.getElementById("earDot");
+
+  let content = [
+    "- [x] 核对版本 `npm run test:js`",
+    "- [ ] @15m 喝水休息并复查构建",
+    "- [ ] 打包 `cargo test --offline`",
+    "",
+    "- 评审 PR https://github.com/zklmiao/MiaoMemo/pull/42",
+    "- 临时密钥 `sk-live-98a7bc21f0`"
+  ].join("\n");
+
+  /* #1 倒计时状态表 */
+  const timers = {
+    "15m": { remainingSec: 14 * 60 + 52, totalSec: 15 * 60, state: "running" }
+  };
+
+  let collectorActive = false;
+  let collectedCount = 0;
+  let lastFlashedLine = -1;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    memoToast.textContent = msg;
+    memoToast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => memoToast.classList.remove("show"), 1600);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+
+  function formatSec(sec) {
+    if (sec <= 0) return "00:00";
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  /* #4 智能缩短长 URL 为 domain › pathLastSegment */
+  function formatSmartUrl(rawUrl) {
+    try {
+      const u = new URL(rawUrl);
+      const host = u.hostname.replace(/^www\./, "");
+      const parts = u.pathname.split("/").filter(Boolean);
+      let tail = "";
+      if (parts.length >= 2) {
+        tail = parts.slice(-2).join("/");
+      } else if (parts.length === 1) {
+        tail = parts[0];
+      }
+      if (tail.length > 18) tail = tail.slice(0, 17) + "…";
+      return { host, tail };
+    } catch {
+      return { host: rawUrl.slice(0, 22), tail: "" };
+    }
+  }
+
+  function parseInline(text) {
+    const tokens = [];
+    const putToken = (html) => {
+      const id = tokens.length;
+      tokens.push(html);
+      return `\u0000TOK${id}\u0000`;
+    };
+
+    /* #2 一键复制代码胶囊 */
+    let work = String(text).replace(/`([^`\n]+)`/g, (_, code) => {
+      const escaped = escapeHtml(code);
+      return putToken(
+        `<button type="button" class="p-code-chip" data-copy="${escaped}" title="单击复制：${escaped}">` +
+        `<span>${escaped}</span><span class="copy-glyph" aria-hidden="true">⧉</span></button>`
+      );
+    });
+
+    /* #4 长链接智能胶囊化 */
+    work = work.replace(/https?:\/\/[^\s<>"'`]+/g, (match) => {
+      let clean = match;
+      let trailing = "";
+      while (/[.,;:!?)\]}，。；：！？）】]$/.test(clean)) {
+        trailing = clean.slice(-1) + trailing;
+        clean = clean.slice(0, -1);
+      }
+      const info = formatSmartUrl(clean);
+      const escUrl = escapeHtml(clean);
+      const pill = `<a class="p-link-pill" href="${escUrl}" data-url="${escUrl}" title="${escUrl}\n左键打开 · 右键复制链接">` +
+        `<span class="p-link-icon" aria-hidden="true">↗</span>` +
+        `<span class="p-link-text"><span class="p-link-domain">${escapeHtml(info.host)}</span>` +
+        (info.tail ? `<span class="p-link-sep">›</span><span class="p-link-path">${escapeHtml(info.tail)}</span>` : "") +
+        `</span></a>`;
+      return putToken(pill) + trailing;
+    });
+
+    /* #1 行内倒计时胶囊 (@15m / @25m / @14:30) */
+    work = work.replace(/@(\d+[ms]|1\d:\d{2}|2[0-3]:\d{2})\b/g, (_, key) => {
+      if (!timers[key]) {
+        const mins = key.endsWith("m") ? parseInt(key, 10) : 10;
+        timers[key] = { remainingSec: mins * 60, totalSec: mins * 60, state: "running" };
+      }
+      const t = timers[key];
+      const label = t.state === "due"
+        ? `🔔 到点 · ${key}`
+        : t.state === "paused"
+          ? `⏸ ${formatSec(t.remainingSec)}`
+          : `${formatSec(t.remainingSec)}`;
+      return putToken(
+        `<button type="button" class="p-timer-pill" data-timer="${escapeHtml(key)}" data-state="${t.state}" title="单击暂停/继续 · 双击重置">` +
+        `<span class="timer-dot" aria-hidden="true"></span><span>${label}</span></button>`
+      );
+    });
+
+    let html = escapeHtml(work);
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return html.replace(/\u0000TOK(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+  }
+
+  function renderPreview() {
+    const lines = content.split("\n");
+    let total = 0, done = 0;
+
+    const html = lines.map((line, i) => {
+      const flashClass = i === lastFlashedLine ? " clipped-flash" : "";
+      const chk = line.match(/^(\s*-\s*)\[([ xX])\]\s*(.*)$/);
+      if (chk) {
+        total += 1;
+        const isDone = chk[2].toLowerCase() === "x";
+        if (isDone) done += 1;
+        return `<div class="task${isDone ? " done" : ""}${flashClass}" data-line="${i}">` +
+          `<button type="button" class="task-box" role="checkbox" aria-checked="${isDone}" data-line="${i}">` +
+          `<svg viewBox="0 0 12 12" width="10" height="10" fill="none"><path d="M2.5 6.5 5 9 9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` +
+          `<span class="task-text">${parseInline(chk[3])}</span></div>`;
+      }
+      const ul = line.match(/^(\s*)([-*+])(\s+)(.*)$/);
+      if (ul) {
+        return `<div class="p-list${flashClass}" data-line="${i}"><span class="p-dot"></span><span class="task-text">${parseInline(ul[4])}</span></div>`;
+      }
+      if (!line.trim()) return `<div class="p-gap" data-line="${i}"></div>`;
+      return `<div class="p-line${flashClass}" data-line="${i}">${parseInline(line)}</div>`;
+    }).join("");
+
+    preview.innerHTML = html;
+    taskProgress.textContent = `${done}/${total}`;
+    earProgress.textContent = `${done}/${total}`;
+
+    const anyDue = Object.values(timers).some(t => t.state === "due");
+    note.classList.toggle("timer-ringing", anyDue);
+    earDot.classList.toggle("ringing", anyDue);
+  }
+
+  /* 每秒刷新运行中的行内倒计时 (#1) */
+  setInterval(() => {
+    if (note.classList.contains("editing")) return;
+    let changed = false;
+    Object.values(timers).forEach(t => {
+      if (t.state === "running" && t.remainingSec > 0) {
+        t.remainingSec -= 1;
+        if (t.remainingSec <= 0) t.state = "due";
+        changed = true;
+      }
+    });
+    if (changed) renderPreview();
+  }, 1000);
+
+  /* 预览区点击分发：复选框 / #2 代码胶囊复制 / #4 链接胶囊 / #1 倒计时胶囊 / 进入编辑 */
+  preview.addEventListener("click", (e) => {
+    const codeChip = e.target.closest(".p-code-chip");
+    if (codeChip) {
+      e.stopPropagation();
+      const text = codeChip.getAttribute("data-copy") || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      codeChip.classList.add("copied");
+      const glyph = codeChip.querySelector(".copy-glyph");
+      if (glyph) glyph.textContent = "✓";
+      showToast(`已复制：${text}`);
+      setTimeout(() => {
+        codeChip.classList.remove("copied");
+        if (glyph) glyph.textContent = "⧉";
+      }, 1200);
+      return;
+    }
+
+    const linkPill = e.target.closest(".p-link-pill");
+    if (linkPill) {
+      e.preventDefault();
+      e.stopPropagation();
+      showToast(`已在浏览器打开：${linkPill.getAttribute("data-url")}`);
+      return;
+    }
+
+    const timerPill = e.target.closest(".p-timer-pill");
+    if (timerPill) {
+      e.stopPropagation();
+      const key = timerPill.getAttribute("data-timer");
+      const t = timers[key];
+      if (!t) return;
+      if (t.state === "due") {
+        t.remainingSec = t.totalSec;
+        t.state = "paused";
+        showToast("已确认提醒并重置计时器");
+      } else if (t.state === "running") {
+        t.state = "paused";
+        showToast(`已暂停 @${key}`);
+      } else {
+        t.state = "running";
+        showToast(`继续计时 @${key}`);
+      }
+      renderPreview();
+      return;
+    }
+
+    const box = e.target.closest(".task-box");
+    if (box) {
+      e.stopPropagation();
+      const idx = Number(box.dataset.line);
+      const lines = content.split("\n");
+      const m = lines[idx]?.match(/^(\s*-\s*)(\[[ xX]\])(\s*)(.*)$/);
+      if (!m) return;
+      const nowChecked = m[2].toLowerCase() !== "[x]";
+      lines[idx] = `${m[1]}[${nowChecked ? "x" : " "}]${m[3]}${m[4]}`;
+      content = lines.join("\n");
+      renderPreview();
+      return;
+    }
+
+    if (window.getSelection && window.getSelection().toString().trim().length > 0) return;
+
+    note.classList.add("editing");
+    editor.value = content;
+    editor.focus();
+  });
+
+  /* 右键长链接胶囊直接复制原 URL (#4) */
+  preview.addEventListener("contextmenu", (e) => {
+    const linkPill = e.target.closest(".p-link-pill");
+    if (linkPill) {
+      e.preventDefault();
+      e.stopPropagation();
+      const url = linkPill.getAttribute("data-url") || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      showToast("已复制完整链接");
+    }
+  });
+
+  editor.addEventListener("blur", () => {
+    setTimeout(() => {
+      if (document.activeElement !== editor) {
+        content = editor.value;
+        note.classList.remove("editing");
+        renderPreview();
+      }
+    }, 120);
+  });
+
+  /* #7 剪贴板连环收集模式 */
+  function toggleCollector(forceState) {
+    collectorActive = typeof forceState === "boolean" ? forceState : !collectorActive;
+    collectorBtn.setAttribute("aria-pressed", String(collectorActive));
+    if (collectorActive) {
+      collectorCountLabel.textContent = `收集中 ${collectedCount}`;
+      showToast("已开启剪贴板收集：外部复制将自动追加");
+    } else {
+      showToast("已停止剪贴板收集");
+    }
+  }
+  collectorBtn.addEventListener("click", () => toggleCollector());
+
+  const sampleClips = [
+    "curl -X POST https://api.miaomemo.local/v1/sync",
+    "报错定位：src-tauri/src/store.rs:208 颜色枚举校验",
+    "参考文档 https://v2.tauri.app/learn/window-customization/"
+  ];
+  function appendClipText(rawText) {
+    if (!collectorActive) toggleCollector(true);
+    const clip = rawText || sampleClips[collectedCount % sampleClips.length];
+    collectedCount += 1;
+    collectorCountLabel.textContent = `收集中 ${collectedCount}`;
+    const lines = content.split("\n");
+    lines.push(`- [ ] ${clip}`);
+    content = lines.join("\n");
+    lastFlashedLine = lines.length - 1;
+    renderPreview();
+    preview.scrollTop = preview.scrollHeight;
+    showToast(`已收集第 ${collectedCount} 条剪贴板内容`);
+    setTimeout(() => { lastFlashedLine = -1; }, 1500);
+  }
+  document.getElementById("simClipCaptureBtn").addEventListener("click", () => appendClipText());
+
+  /* #6 屏幕边缘磁吸抽屉演示 */
+  let isDocked = false;
+  function setEdgeDocked(docked, collapsed = true) {
+    isDocked = docked;
+    dockBtn.setAttribute("aria-pressed", String(docked));
+    simEdgeDockBtn.setAttribute("aria-pressed", String(docked));
+    monitorStage.classList.toggle("edge-near", docked);
+    note.classList.toggle("docked-right", docked);
+    note.classList.toggle("dock-collapsed", docked && collapsed);
+    if (docked) {
+      showToast("已贴右缘隐藏为 26px 书签耳，鼠标移入右侧即可滑出");
+    } else {
+      showToast("已恢复自由悬浮窗口");
+    }
+  }
+  dockBtn.addEventListener("click", () => setEdgeDocked(!isDocked, true));
+  simEdgeDockBtn.addEventListener("click", () => setEdgeDocked(!isDocked, true));
+
+  note.addEventListener("mouseenter", () => {
+    if (isDocked) note.classList.remove("dock-collapsed");
+  });
+  note.addEventListener("mouseleave", () => {
+    if (isDocked && !note.classList.contains("editing")) {
+      note.classList.add("dock-collapsed");
+    }
+  });
+
+  /* #1 一键演示倒计时到点状态 */
+  document.getElementById("simTimerDueBtn").addEventListener("click", () => {
+    timers["15m"] = { remainingSec: 0, totalSec: 15 * 60, state: "due" };
+    renderPreview();
+    showToast("🔔 @15m 倒计时到点！（点击胶囊可确认并重置）");
+  });
+
+  /* 主题切换 */
+  function setTheme(name) {
+    note.setAttribute("data-theme", name);
+    document.querySelectorAll("#stageThemes .chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.theme === name)));
+    document.querySelectorAll(".sw").forEach(s => s.setAttribute("aria-pressed", String(s.dataset.sw === name)));
+  }
+  document.getElementById("stageThemes").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (chip) setTheme(chip.dataset.theme);
+  });
+  document.getElementById("colorTrigger").addEventListener("click", (e) => {
+    e.stopPropagation();
+    document.getElementById("swatchPopover").classList.toggle("open");
+  });
+  document.querySelectorAll(".sw").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setTheme(btn.dataset.sw);
+      document.getElementById("swatchPopover").classList.remove("open");
+    });
+  });
+  document.addEventListener("click", () => document.getElementById("swatchPopover").classList.remove("open"));
+
+  document.getElementById("toggleDeskBtn").addEventListener("click", (e) => {
+    const dark = document.body.classList.toggle("desk-dark");
+    e.currentTarget.setAttribute("aria-pressed", String(dark));
+  });
+
+  pageTitle.addEventListener("input", () => {
+    earTitle.textContent = pageTitle.value || "无标题";
+  });
+
+  renderPreview();
+})();
+</script>
+</body>
+</html>

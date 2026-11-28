@@ -1,93 +1,147 @@
-<svg width="920" height="250" viewBox="0 0 920 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MiaoMemo banner">
+<svg width="920" height="260" viewBox="0 0 920 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MiaoMemo 4 Skins Banner">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6366F1"/>
-      <stop offset="0.55" stop-color="#8B5CF6"/>
-      <stop offset="1" stop-color="#C084FC"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
-      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.04"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="card" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#1E1B4B" flood-opacity="0.38"/>
+    <pattern id="draftGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#DDD6C7" stroke-width="1"/>
+    </pattern>
+    <pattern id="hazard" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="6" height="12" fill="#111115"/>
+      <rect x="6" width="6" height="12" fill="#BEF264"/>
+    </pattern>
+    <pattern id="dither" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="1.5" height="1.5" fill="#141414" fill-opacity="0.65"/>
+      <rect x="2" y="2" width="1.5" height="1.5" fill="#141414" fill-opacity="0.65"/>
+    </pattern>
+    <filter id="softShadow" x="-20%" y="-20%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#292520" flood-opacity="0.22"/>
     </filter>
   </defs>
 
-  <rect width="920" height="250" rx="18" fill="url(#bg)"/>
-  <rect width="920" height="250" rx="18" fill="url(#sheen)"/>
+  <!-- Warm Archival Drafting-Mat Backdrop -->
+  <rect width="920" height="260" rx="14" fill="#EBE6DC"/>
+  <rect width="920" height="260" rx="14" fill="url(#draftGrid)"/>
+  <rect x="1" y="1" width="918" height="258" rx="13" fill="none" stroke="#CFC7B6" stroke-width="1.5"/>
+  <!-- Corner Registration Marks -->
+  <g stroke="#B4AA96" stroke-width="1.2" fill="none">
+    <path d="M12,22 V12 H22"/>
+    <path d="M898,12 H908 V22"/>
+    <path d="M12,238 V248 H22"/>
+    <path d="M898,248 H908 V238"/>
+  </g>
 
-  <!-- paw prints -->
-  <g fill="#FFFFFF" opacity="0.10">
-    <g transform="translate(70,205) scale(1.15)">
-      <ellipse cx="0" cy="0" rx="13" ry="10"/>
-      <circle cx="-13" cy="-11" r="5"/>
-      <circle cx="-4" cy="-15" r="5"/>
-      <circle cx="5" cy="-14" r="5"/>
-      <circle cx="13" cy="-9" r="5"/>
+  <!-- 01: Thermal Receipt Card -->
+  <g transform="translate(28,36) rotate(-4)" filter="url(#softShadow)">
+    <rect x="-4" y="0" width="136" height="12" rx="3" fill="#2A2D34" stroke="#15171C" stroke-width="1"/>
+    <circle cx="6" cy="6" r="2.2" fill="#10B981"/>
+    <rect x="14" y="4.5" width="90" height="3" rx="1.5" fill="#0D0E11"/>
+    <text x="110" y="8.5" font-family="Consolas, monospace" font-size="6.5" font-weight="700" fill="#9CA3AF">POS</text>
+    <path d="M0,10 H128 V178 L122,172 L116,178 L110,172 L104,178 L98,172 L92,178 L86,172 L80,178 L74,172 L68,178 L62,172 L56,178 L50,172 L44,178 L38,172 L32,178 L26,172 L20,178 L14,172 L8,178 L0,172 Z" fill="#FCFBF8" stroke="#D8D1C5" stroke-width="0.8"/>
+    <line x1="0" y1="30" x2="128" y2="30" stroke="#D6CFC2" stroke-width="1" stroke-dasharray="3 2"/>
+    <circle cx="10" cy="20" r="3.5" fill="#C82829"/>
+    <text x="17" y="23" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#4A453D">NO.01 · 实纸</text>
+    <rect x="86" y="14" width="34" height="12" rx="2" fill="#C82829"/>
+    <text x="90" y="22.5" font-family="Consolas, monospace" font-size="7" font-weight="700" fill="#FFFFFF">PINNED</text>
+    <text x="10" y="47" font-family="'Microsoft YaHei', sans-serif" font-size="10" font-weight="700" fill="#1F1D1A">热敏小票机</text>
+    <rect x="10" y="57" width="9" height="9" rx="1.5" fill="#C82829"/>
+    <path d="M12 61.5 l2 2 3.5-4" stroke="#FFFFFF" stroke-width="1.4" fill="none"/>
+    <text x="24" y="64.5" font-family="Consolas, monospace" font-size="8" fill="#78716C" text-decoration="line-through">买牛奶 @15m</text>
+    <rect x="10" y="73" width="9" height="9" rx="1.5" fill="#C82829"/>
+    <path d="M12 77.5 l2 2 3.5-4" stroke="#FFFFFF" stroke-width="1.4" fill="none"/>
+    <text x="24" y="80.5" font-family="Consolas, monospace" font-size="8" fill="#78716C" text-decoration="line-through">发版 v1.0.8</text>
+    <g transform="translate(56,122) rotate(-11)">
+      <rect x="0" y="0" width="62" height="20" rx="2" fill="#C82829" fill-opacity="0.08" stroke="#C82829" stroke-width="1.6"/>
+      <text x="6" y="13" font-family="Consolas, 'Microsoft YaHei', monospace" font-size="8.5" font-weight="800" fill="#C82829">完结 · MIAO</text>
     </g>
-    <g transform="translate(860,40) scale(0.9)">
-      <ellipse cx="0" cy="0" rx="13" ry="10"/>
-      <circle cx="-13" cy="-11" r="5"/>
-      <circle cx="-4" cy="-15" r="5"/>
-      <circle cx="5" cy="-14" r="5"/>
-      <circle cx="13" cy="-9" r="5"/>
+    <line x1="0" y1="154" x2="128" y2="154" stroke="#D6CFC2" stroke-width="1" stroke-dasharray="3 2"/>
+    <text x="10" y="166" font-family="Consolas, monospace" font-size="7.5" fill="#78716C">1 / 3</text>
+    <text x="96" y="166" font-family="Consolas, monospace" font-size="7.5" fill="#C82829">2/2 ✓</text>
+  </g>
+
+  <!-- 02: ZZZ Street Cassette Card -->
+  <g transform="translate(174,44) rotate(2.5)">
+    <rect x="5" y="5" width="132" height="168" rx="8" fill="#0E0E12"/>
+    <rect x="0" y="0" width="132" height="168" rx="8" fill="#FFF7D1" stroke="#0E0E12" stroke-width="2.5"/>
+    <path d="M2,7 Q2,2 7,2 H125 Q130,2 130,7 V8 H2 Z" fill="url(#hazard)"/>
+    <rect x="1.5" y="8" width="129" height="24" fill="#141418"/>
+    <circle cx="10" cy="20" r="3.5" fill="#BEF264" stroke="#0E0E12" stroke-width="1"/>
+    <text x="17" y="23" font-family="Consolas, monospace" font-size="7.5" font-weight="800" fill="#BEF264">SIDE 01/03</text>
+    <g transform="translate(76,13) rotate(2)">
+      <rect width="34" height="13" rx="3" fill="#EC4899" stroke="#0E0E12" stroke-width="1.2"/>
+      <text x="3.5" y="9.5" font-family="Consolas, monospace" font-size="7" font-weight="900" fill="#FFFFFF">★ PIN!</text>
     </g>
-  </g>
-
-  <!-- sticky note 1: yellow, checklist -->
-  <g transform="translate(66,52) rotate(-8)" filter="url(#card)">
-    <rect width="138" height="150" rx="10" fill="#FFF8DC"/>
-    <rect x="16" y="18" width="72" height="9" rx="4.5" fill="#C7B57A" opacity="0.9"/>
-    <g fill="#B7A15E">
-      <rect x="16" y="48" width="10" height="10" rx="3" fill="#A78BFA" stroke="#8B5CF6" stroke-width="0"/>
-      <rect x="18" y="50" width="6" height="6" rx="1.5" fill="#FFFFFF"/>
-      <rect x="34" y="49" width="82" height="8" rx="4" opacity="0.75"/>
-      <rect x="16" y="76" width="10" height="10" rx="3" fill="#8B5CF6"/>
-      <path d="M18 81 l2.6 2.8 4.6-5.4" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      <rect x="34" y="77" width="66" height="8" rx="4" opacity="0.75"/>
-      <rect x="16" y="104" width="10" height="10" rx="3" fill="none" stroke="#B7A15E" stroke-width="1.6"/>
-      <rect x="34" y="105" width="74" height="8" rx="4" opacity="0.75"/>
+    <rect x="113" y="13" width="13" height="13" rx="3" fill="#F97316" stroke="#0E0E12" stroke-width="1.2"/>
+    <path d="M116.5,16.5 L122.5,22.5 M122.5,16.5 L116.5,22.5" stroke="#0E0E12" stroke-width="1.8" stroke-linecap="square"/>
+    <text x="10" y="48" font-family="'Microsoft YaHei', sans-serif" font-size="10" font-weight="800" fill="#0E0E12">街头磁带卡座</text>
+    <rect x="10" y="56" width="56" height="14" rx="2.5" fill="#DC2626" stroke="#0E0E12" stroke-width="1.2"/>
+    <text x="14" y="65.5" font-family="Consolas, monospace" font-size="7.5" font-weight="800" fill="#FFFFFF">REC ● 14:59</text>
+    <rect x="10" y="77" width="108" height="14" rx="3" fill="#F3E5AB"/>
+    <text x="14" y="86.5" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#18181B">↗ github.com › MiaoMemo</text>
+    <g transform="translate(46,118) rotate(-6)">
+      <rect x="2" y="2" width="76" height="20" rx="3" fill="#0E0E12"/>
+      <rect x="0" y="0" width="76" height="20" rx="3" fill="#BEF264" stroke="#0E0E12" stroke-width="1.6"/>
+      <text x="6" y="13" font-family="Consolas, monospace" font-size="8" font-weight="900" fill="#0E0E12">★ ALL CLEAR!</text>
     </g>
-    <rect x="16" y="128" width="46" height="8" rx="4" fill="#B7A15E" opacity="0.45"/>
+    <line x1="0" y1="146" x2="132" y2="146" stroke="#0E0E12" stroke-width="1.5"/>
+    <text x="10" y="160" font-family="Consolas, monospace" font-size="7.5" font-weight="800" fill="#0E0E12">01 / 03</text>
   </g>
 
-  <!-- sticky note 2: pink, title + text -->
-  <g transform="translate(226,34) rotate(5)" filter="url(#card)">
-    <rect width="146" height="156" rx="10" fill="#FDE7F0"/>
-    <rect x="16" y="16" width="88" height="10" rx="5" fill="#D98CA9"/>
-    <rect x="16" y="44" width="112" height="7" rx="3.5" fill="#D98CA9" opacity="0.55"/>
-    <rect x="16" y="60" width="100" height="7" rx="3.5" fill="#D98CA9" opacity="0.55"/>
-    <rect x="16" y="76" width="110" height="7" rx="3.5" fill="#D98CA9" opacity="0.55"/>
-    <rect x="16" y="92" width="84" height="7" rx="3.5" fill="#D98CA9" opacity="0.55"/>
-    <rect x="16" y="118" width="52" height="20" rx="10" fill="#EC4899" opacity="0.85"/>
-    <rect x="28" y="125" width="28" height="6" rx="3" fill="#FFFFFF" opacity="0.9"/>
+  <!-- 03: Satin-Brass Eyelet Luggage Tag -->
+  <g transform="translate(324,34) rotate(-2)" filter="url(#softShadow)">
+    <polygon points="14,0 118,0 132,14 132,174 0,174 0,14" fill="#F7EAEB" stroke="#9A723A" stroke-width="1.5"/>
+    <rect x="6" y="20" width="120" height="148" fill="none" stroke="#9A723A" stroke-width="1" stroke-opacity="0.65"/>
+    <rect x="7" y="21" width="118" height="22" fill="#E6D2A4" fill-opacity="0.55"/>
+    <line x1="7" y1="43" x2="125" y2="43" stroke="#9A723A" stroke-width="1.2"/>
+    <circle cx="66" cy="12" r="9" fill="#D4A455" stroke="#6E4916" stroke-width="1.5"/>
+    <circle cx="66" cy="12" r="4.2" fill="#EBE6DC"/>
+    <rect x="63" y="-3" width="6" height="15" rx="3" fill="#B91C1C" stroke="#4A0B0D" stroke-width="1"/>
+    <circle cx="14" cy="32" r="3" fill="#9E2A2B"/>
+    <text x="20" y="34.5" font-family="Consolas, monospace" font-size="7" font-weight="700" fill="#5C4932">TAG 01/03</text>
+    <text x="88" y="35" font-family="Consolas, monospace" font-size="8" fill="#6E5638">⍗  ⇥  ✕</text>
+    <text x="14" y="60" font-family="'Microsoft YaHei', serif" font-size="10" font-weight="700" fill="#2C2217">黄铜镂空吊牌</text>
+    <text x="14" y="75" font-family="'Microsoft YaHei', sans-serif" font-size="7.5" fill="#6E5638">• 顶部铜孔穿红绳置顶</text>
+    <text x="14" y="89" font-family="'Microsoft YaHei', sans-serif" font-size="7.5" fill="#6E5638">• 顶栏仅 3 枚平头阴刻键</text>
+    <g transform="translate(74,102) rotate(-8)">
+      <circle cx="22" cy="22" r="21" fill="#9E2A2B" fill-opacity="0.08" stroke="#9E2A2B" stroke-width="1.5"/>
+      <circle cx="22" cy="22" r="18" fill="none" stroke="#9E2A2B" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+      <text x="6" y="25" font-family="Consolas, monospace" font-size="7" font-weight="800" fill="#9E2A2B">✓ CHECKED</text>
+    </g>
+    <line x1="7" y1="148" x2="125" y2="148" stroke="#9A723A" stroke-width="0.9" stroke-opacity="0.5"/>
+    <text x="14" y="160" font-family="Consolas, monospace" font-size="7.5" fill="#6E5638">1 / 3</text>
   </g>
 
-  <!-- sticky note 3: white, bold line -->
-  <g transform="translate(392,56) rotate(-4)" filter="url(#card)">
-    <rect width="140" height="148" rx="10" fill="#FFFFFF"/>
-    <rect x="16" y="18" width="64" height="9" rx="4.5" fill="#8B8FA8"/>
-    <rect x="16" y="46" width="52" height="12" rx="6" fill="#6366F1" opacity="0.85"/>
-    <rect x="74" y="46" width="34" height="12" rx="6" fill="#C7D2FE"/>
-    <rect x="16" y="70" width="104" height="7" rx="3.5" fill="#8B8FA8" opacity="0.5"/>
-    <rect x="16" y="86" width="94" height="7" rx="3.5" fill="#8B8FA8" opacity="0.5"/>
-    <rect x="16" y="102" width="100" height="7" rx="3.5" fill="#8B8FA8" opacity="0.5"/>
-    <rect x="16" y="118" width="58" height="7" rx="3.5" fill="#8B8FA8" opacity="0.5"/>
+  <!-- 05: Retro 1-Bit Pixel OS Card -->
+  <g transform="translate(474,44) rotate(2)">
+    <rect x="6" y="6" width="132" height="166" fill="url(#dither)"/>
+    <rect x="0" y="0" width="132" height="166" fill="#E9F9EE" stroke="#141414" stroke-width="2"/>
+    <rect x="0" y="0" width="132" height="24" fill="#F2FBF5" stroke="#141414" stroke-width="2"/>
+    <line x1="2" y1="6" x2="130" y2="6" stroke="#141414" stroke-width="0.7" stroke-opacity="0.25"/>
+    <line x1="2" y1="10" x2="130" y2="10" stroke="#141414" stroke-width="0.7" stroke-opacity="0.25"/>
+    <line x1="2" y1="14" x2="130" y2="14" stroke="#141414" stroke-width="0.7" stroke-opacity="0.25"/>
+    <line x1="2" y1="18" x2="130" y2="18" stroke="#141414" stroke-width="0.7" stroke-opacity="0.25"/>
+    <rect x="6" y="5" width="58" height="14" fill="#E9F9EE" stroke="#141414" stroke-width="1.2"/>
+    <text x="9" y="14.5" font-family="Consolas, monospace" font-size="7" font-weight="700" fill="#141414">MiaoMemo 1/3</text>
+    <rect x="77" y="5" width="14" height="14" fill="#E9F9EE" stroke="#141414" stroke-width="1.2"/>
+    <rect x="93" y="5" width="14" height="14" fill="#7AE582" stroke="#141414" stroke-width="1.2"/>
+    <text x="96.5" y="14.5" font-family="Consolas, monospace" font-size="8" font-weight="700" fill="#141414">■</text>
+    <rect x="109" y="5" width="14" height="14" fill="#E9F9EE" stroke="#141414" stroke-width="1.2"/>
+    <text x="112.5" y="14.5" font-family="Consolas, monospace" font-size="8" font-weight="700" fill="#141414">✕</text>
+    <text x="10" y="44" font-family="Consolas, 'Microsoft YaHei', monospace" font-size="10" font-weight="700" fill="#141414">复古像素系统窗</text>
+    <text x="10" y="61" font-family="Consolas, monospace" font-size="7.5" fill="#141414">• crispEdges 1-Bit 图标</text>
+    <text x="10" y="75" font-family="Consolas, monospace" font-size="7.5" fill="#141414">• □ / ■ Classic 像素锁框</text>
+    <rect x="10" y="88" width="112" height="36" fill="#FFFFFF" stroke="#141414" stroke-width="1.2"/>
+    <text x="15" y="102" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#141414">=^..^=      日常待命</text>
+    <text x="15" y="116" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#141414">=^･ω･^= ♪  全勾欢唱</text>
+    <line x1="0" y1="142" x2="132" y2="142" stroke="#141414" stroke-width="2"/>
+    <text x="8" y="157" font-family="Consolas, monospace" font-size="7.5" font-weight="700" fill="#141414">&lt; 1/3 &gt;  =^･ω･^= ♪</text>
   </g>
 
-  <!-- wordmark -->
-  <g fill="#FFFFFF">
-    <text x="600" y="118" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="46" font-weight="700" textLength="252" lengthAdjust="spacingAndGlyphs">MiaoMemo</text>
-    <text x="602" y="152" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" opacity="0.88">极简 · 悬浮 · 亚克力便签</text>
-    <text x="602" y="180" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" opacity="0.66">Tauri 2 + Rust · Windows</text>
-  </g>
-  <g transform="translate(852,196)" fill="#FFFFFF" opacity="0.9">
-    <ellipse cx="0" cy="6" rx="11" ry="9"/>
-    <circle cx="-11" cy="-4" r="4.4"/>
-    <circle cx="-3.5" cy="-8" r="4.4"/>
-    <circle cx="4" cy="-7.5" r="4.4"/>
-    <circle cx="11" cy="-3" r="4.4"/>
+  <!-- Right Brand Typography (Charcoal Print Ink on Warm Paper) -->
+  <g>
+    <rect x="636" y="46" width="128" height="22" rx="3" fill="#141418"/>
+    <text x="644" y="60.5" font-family="Consolas, monospace" font-size="10.5" font-weight="800" fill="#BEF264">4 SKINS × 7 COLORS</text>
+    <text x="634" y="112" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="44" font-weight="800" letter-spacing="0.5" fill="#181613">MiaoMemo</text>
+    <text x="636" y="142" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="700" fill="#3F3A32">有触感、有回响的 Windows 桌面便签</text>
+    <line x1="636" y1="154" x2="884" y2="154" stroke="#C8C0B0" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="636" y="174" font-family="Consolas, 'Microsoft YaHei', monospace" font-size="11.5" font-weight="600" fill="#5E574B">01 热敏小票 · 02 街头磁带 · 03 黄铜吊牌 · 05 复古像素</text>
+    <text x="636" y="198" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#B91C1C">=^･ω･^= ♪  Tauri 2 + Rust · Local-First</text>
   </g>
 </svg>

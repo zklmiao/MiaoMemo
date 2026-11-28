@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiaoMemo 方案 B 原型 · 顶部圆点页签轨</title>
+<style>
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url('../src/fonts/outfit-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url('../src/fonts/outfit-latin-ext.woff2') format('woff2');
+}
+
+:root {
+  --font-family: 'Outfit', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --font-mono: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  --radius-window: 13px;
+  --radius-control: 6px;
+  --transition-fast: 0.15s;
+
+  /* 舞台变量（仅原型演示使用） */
+  --desk-bg: #E9ECF2;
+  --desk-ink: #2C3342;
+  --desk-muted: rgba(44, 51, 66, 0.62);
+  --desk-panel: rgba(255, 255, 255, 0.80);
+  --desk-border: rgba(28, 32, 41, 0.12);
+}
+
+body.desk-dark {
+  --desk-bg: #14171F;
+  --desk-ink: #D8DEE9;
+  --desk-muted: rgba(216, 222, 233, 0.62);
+  --desk-panel: rgba(30, 34, 44, 0.86);
+  --desk-border: rgba(255, 255, 255, 0.12);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: var(--font-family);
+  background: var(--desk-bg);
+  color: var(--desk-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px 16px;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+/* ==========================================================================
+   原型控制台（非便签 UI）
+   ========================================================================== */
+.stage-head {
+  width: min(860px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.stage-sub {
+  margin: -4px 0 0 0;
+  font-size: 12px;
+  color: var(--desk-muted);
+  text-align: center;
+}
+
+.viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--desk-panel);
+  border: 1px solid var(--desk-border);
+  backdrop-filter: blur(14px);
+  font-size: 12px;
+}
+
+.bar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bar-label {
+  color: var(--desk-muted);
+  font-weight: 500;
+}
+.bar-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--desk-border);
+}
+
+.chip {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(28, 32, 41, 0.24);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 120ms ease;
+}
+.chip:hover { transform: scale(1.14); }
+.chip[aria-pressed="true"] {
+  outline: 2px solid var(--desk-ink);
+  outline-offset: 2px;
+}
+
+.pill-btn {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--desk-border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.pill-btn:hover { background: rgba(127, 127, 127, 0.14); }
+.pill-btn[aria-pressed="true"] {
+  background: var(--desk-ink);
+  color: var(--desk-bg);
+  border-color: transparent;
+}
+
+.desk-canvas {
+  position: relative;
+  width: min(860px, 100%);
+  height: 465px;
+  border-radius: 16px;
+  border: 1px solid var(--desk-border);
+  background:
+    radial-gradient(circle at 18% 20%, rgba(15, 108, 189, 0.08), transparent 44%),
+    radial-gradient(circle at 82% 80%, rgba(116, 56, 188, 0.07), transparent 46%),
+    rgba(255, 255, 255, 0.36);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body.desk-dark .desk-canvas {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(108, 182, 255, 0.09), transparent 48%),
+    rgba(16, 19, 27, 0.84);
+}
+
+.ide-backdrop {
+  position: absolute;
+  inset: 0;
+  padding: 22px 28px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--desk-ink);
+  opacity: 0.16;
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+body.desk-dark .ide-backdrop { opacity: 0.24; }
+
+.stage-hints {
+  width: min(860px, 100%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  font-size: 11.5px;
+  color: var(--desk-muted);
+}
+.stage-hints code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(127, 127, 127, 0.14);
+}
+
+/* ==========================================================================
+   方案 B：一体化柔光纸面 + 顶部圆点页签轨
+   7 套主题（单层高可读半透明纸底，告别外框套卡纸双层画框）
+   ========================================================================== */
+.memo-container {
+  /* 默认浅色通用 Token */
+  --text-color: #1C2029;
+  --text-muted: rgba(28, 32, 41, 0.60);
+  --text-subtle: rgba(28, 32, 41, 0.34);
+  --line-color: rgba(28, 32, 41, 0.08);
+  --line-strong: rgba(28, 32, 41, 0.20);
+  --btn-hover-bg: rgba(28, 32, 41, 0.07);
+  --dot-idle: rgba(28, 32, 41, 0.22);
+  --dot-hover: rgba(28, 32, 41, 0.45);
+  --checkbox-checked-color: #FFFFFF;
+  --code-bg: rgba(28, 32, 41, 0.06);
+  --menu-bg: rgba(255, 255, 255, 0.97);
+  --danger-color: #C8373B;
+  --warn-color: #A66008;
+
+  position: relative;
+  z-index: 2;
+  width: 300px;
+  height: 350px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-bg);
+  -webkit-backdrop-filter: blur(26px) saturate(155%);
+  backdrop-filter: blur(26px) saturate(155%);
+  border: 1px solid var(--border-color);
+  border-top: 2.5px solid var(--accent-color);
+  border-radius: var(--radius-window);
+  box-shadow:
+    0 14px 36px -8px rgba(15, 18, 28, 0.24),
+    0 2px 6px rgba(15, 18, 28, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+  user-select: none;
+  color: var(--text-color);
+  transition:
+    width 180ms ease,
+    height 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.memo-container[data-size="min"] { width: 220px; height: 180px; }
+.memo-container[data-size="default"] { width: 300px; height: 350px; }
+.memo-container[data-size="wide"] { width: 380px; height: 420px; }
+
+.memo-container.theme-white {
+  --surface-bg: rgba(251, 252, 254, 0.93);
+  --header-tint: rgba(240, 242, 247, 0.48);
+  --border-color: rgba(28, 32, 41, 0.12);
+  --accent-color: #0F6CBD;
+  --accent-soft: rgba(15, 108, 189, 0.12);
+  --checkbox-checked-bg: #0F6CBD;
+}
+
+.memo-container.theme-yellow {
+  --surface-bg: rgba(255, 251, 234, 0.94);
+  --header-tint: rgba(250, 232, 174, 0.42);
+  --border-color: rgba(154, 91, 6, 0.18);
+  --text-color: #241E14;
+  --text-muted: rgba(36, 30, 20, 0.62);
+  --text-subtle: rgba(36, 30, 20, 0.36);
+  --dot-idle: rgba(154, 91, 6, 0.26);
+  --dot-hover: rgba(154, 91, 6, 0.52);
+  --accent-color: #9A5B06;
+  --accent-soft: rgba(154, 91, 6, 0.13);
+  --code-bg: rgba(154, 91, 6, 0.08);
+  --menu-bg: rgba(255, 253, 245, 0.98);
+  --checkbox-checked-bg: #9A5B06;
+}
+
+.memo-container.theme-pink {
+  --surface-bg: rgba(255, 245, 248, 0.94);
+  --header-tint: rgba(250, 208, 220, 0.38);
+  --border-color: rgba(173, 47, 80, 0.16);
+  --text-color: #281B20;
+  --text-muted: rgba(40, 27, 32, 0.62);
+  --text-subtle: rgba(40, 27, 32, 0.36);
+  --dot-idle: rgba(173, 47, 80, 0.25);
+  --dot-hover: rgba(173, 47, 80, 0.50);
+  --accent-color: #AD2F50;
+  --accent-soft: rgba(173, 47, 80, 0.12);
+  --code-bg: rgba(173, 47, 80, 0.07);
+  --menu-bg: rgba(255, 250, 251, 0.98);
+  --checkbox-checked-bg: #AD2F50;
+}
+
+.memo-container.theme-blue {
+  --surface-bg: rgba(244, 250, 255, 0.94);
+  --header-tint: rgba(198, 226, 250, 0.40);
+  --border-color: rgba(21, 96, 174, 0.16);
+  --text-color: #172230;
+  --text-muted: rgba(23, 34, 48, 0.62);
+  --text-subtle: rgba(23, 34, 48, 0.36);
+  --dot-idle: rgba(21, 96, 174, 0.24);
+  --dot-hover: rgba(21, 96, 174, 0.50);
+  --accent-color: #1560AE;
+  --accent-soft: rgba(21, 96, 174, 0.12);
+  --code-bg: rgba(21, 96, 174, 0.07);
+  --menu-bg: rgba(248, 252, 255, 0.98);
+  --checkbox-checked-bg: #1560AE;
+}
+
+.memo-container.theme-green {
+  --surface-bg: rgba(244, 252, 246, 0.94);
+  --header-tint: rgba(196, 238, 206, 0.40);
+  --border-color: rgba(18, 117, 66, 0.16);
+  --text-color: #16261E;
+  --text-muted: rgba(22, 38, 30, 0.62);
+  --text-subtle: rgba(22, 38, 30, 0.36);
+  --dot-idle: rgba(18, 117, 66, 0.24);
+  --dot-hover: rgba(18, 117, 66, 0.50);
+  --accent-color: #127542;
+  --accent-soft: rgba(18, 117, 66, 0.12);
+  --code-bg: rgba(18, 117, 66, 0.07);
+  --menu-bg: rgba(248, 253, 249, 0.98);
+  --checkbox-checked-bg: #127542;
+}
+
+.memo-container.theme-purple {
+  --surface-bg: rgba(249, 246, 255, 0.94);
+  --header-tint: rgba(224, 205, 246, 0.38);
+  --border-color: rgba(116, 56, 188, 0.16);
+  --text-color: #221B2E;
+  --text-muted: rgba(34, 27, 46, 0.62);
+  --text-subtle: rgba(34, 27, 46, 0.36);
+  --dot-idle: rgba(116, 56, 188, 0.25);
+  --dot-hover: rgba(116, 56, 188, 0.50);
+  --accent-color: #7438BC;
+  --accent-soft: rgba(116, 56, 188, 0.12);
+  --code-bg: rgba(116, 56, 188, 0.07);
+  --menu-bg: rgba(252, 250, 255, 0.98);
+  --checkbox-checked-bg: #7438BC;
+}
+
+.memo-container.theme-dark {
+  --surface-bg: rgba(30, 34, 43, 0.95);
+  --header-tint: rgba(22, 25, 32, 0.52);
+  --border-color: rgba(255, 255, 255, 0.12);
+  --text-color: #ECEFF4;
+  --text-muted: rgba(236, 239, 244, 0.62);
+  --text-subtle: rgba(236, 239, 244, 0.36);
+  --line-color: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --btn-hover-bg: rgba(255, 255, 255, 0.09);
+  --dot-idle: rgba(236, 239, 244, 0.24);
+  --dot-hover: rgba(236, 239, 244, 0.54);
+  --accent-color: #6CB6FF;
+  --accent-soft: rgba(108, 182, 255, 0.16);
+  --checkbox-checked-bg: #6CB6FF;
+  --checkbox-checked-color: #161B22;
+  --code-bg: rgba(255, 255, 255, 0.08);
+  --menu-bg: rgba(38, 42, 52, 0.98);
+  --danger-color: #F06468;
+  --warn-color: #E5A446;
+}
+
+/* ==========================================================================
+   Header（34px，flex-shrink: 0）：色点 + 顶部圆点页签轨 + 窗控按钮
+   ========================================================================== */
+.memo-header {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0 7px 0 9px;
+  gap: 6px;
+  background: var(--header-tint);
+  border-bottom: 1px solid var(--line-color);
+  position: relative;
+  cursor: grab;
+}
+
+.color-trigger {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast) ease;
+}
+.color-trigger:hover { background: var(--btn-hover-bg); }
+
+.color-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  box-shadow: 0 0 0 1.5px var(--surface-bg), 0 0 0 2.5px var(--line-strong);
+  transition: transform 0.14s ease;
+}
+.color-trigger:hover .color-dot { transform: scale(1.14); }
+
+/* 中央圆点页签轨 + 空白拖拽弹性区 */
+.header-rail-zone {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.page-dot-rail {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 3px;
+  border-radius: 999px;
+  min-width: 0;
+}
+
+.page-dot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  min-width: 14px;
+  padding: 0 3px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 999px;
+  transition: background-color 120ms ease;
+}
+.page-dot-btn:hover { background: var(--btn-hover-bg); }
+
+.page-dot-pill {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--dot-idle);
+  transition: width 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+}
+.page-dot-btn:hover .page-dot-pill {
+  background: var(--dot-hover);
+}
+.page-dot-btn.active .page-dot-pill {
+  width: 16px;
+  background: var(--accent-color);
+}
+
+/* >6 页（或极限小窗 >4 页）自动折叠为紧凑目录胶囊 */
+.page-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  font-family: var(--font-family);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 120ms ease, background-color 120ms ease;
+}
+.page-pill-btn:hover { filter: brightness(0.95); }
+
+.rail-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-subtle);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
+}
+.rail-add-btn:hover {
+  background: var(--btn-hover-bg);
+  color: var(--accent-color);
+}
+.rail-add-btn:active { transform: scale(0.9); }
+
+.header-drag-spacer {
+  flex: 1;
+  min-width: 10px;
+  height: 100%;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+  transition: opacity 150ms ease;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
+}
+.action-btn:hover {
+  background: var(--btn-hover-bg);
+  color: var(--text-color);
+}
+.action-btn:active { transform: scale(0.92); }
+.action-btn-danger:hover {
+  background: var(--danger-color);
+  color: #FFFFFF;
+}
+.action-btn.pinned {
+  background: var(--accent-soft);
+  color: var(--accent-color);
+}
+.action-btn.pinned svg { fill: currentColor; }
+
+/* 可选：静止弱化态演示（鼠标离开时弱化右侧非置顶按钮与加页键） */
+.memo-container.is-idle-demo:not(:hover) .header-actions .action-btn:not(.pinned),
+.memo-container.is-idle-demo:not(:hover) .rail-add-btn,
+.memo-container.is-idle-demo:not(:hover) .footer-delete-btn {
+  opacity: 0.16;
+}
+
+/* 圆点悬停浮标 Tooltip */
+.dot-tooltip {
+  position: absolute;
+  top: 34px;
+  left: 12px;
+  z-index: 970;
+  max-width: calc(100% - 24px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 16px -4px rgba(15, 18, 28, 0.22);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 110ms ease, transform 110ms ease;
+}
+.dot-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 顶部色板 Popover */
+.swatch-popover {
+  position: absolute;
+  top: 35px;
+  left: 8px;
+  z-index: 960;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 8px 22px -4px rgba(15, 18, 28, 0.26);
+}
+.swatch-popover.open { display: flex; }
+
+.theme-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(28, 32, 41, 0.24);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 120ms ease;
+}
+.theme-swatch:hover { transform: scale(1.14); }
+.theme-swatch.active {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+.swatch-white  { background: #F3F4F6; }
+.swatch-yellow { background: #F8D476; }
+.swatch-pink   { background: #F7AFC2; }
+.swatch-blue   { background: #A5D0F6; }
+.swatch-green  { background: #A8E2B7; }
+.swatch-purple { background: #CFAFF2; }
+.swatch-dark   { background: #2B303B; border-color: rgba(255, 255, 255, 0.28); }
+
+/* 顶部下拉页面目录 */
+.pages-menu {
+  position: absolute;
+  top: 36px;
+  left: 10px;
+  z-index: 950;
+  width: 186px;
+  max-width: calc(100% - 20px);
+  display: none;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  box-shadow: 0 12px 28px -6px rgba(15, 18, 28, 0.26);
+  padding: 5px;
+}
+.pages-menu.open { display: block; }
+.pages-menu-title {
+  padding: 3px 8px 5px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-subtle);
+  border-bottom: 1px solid var(--line-color);
+  margin-bottom: 4px;
+}
+.pages-menu-list {
+  max-height: 170px;
+  overflow-y: auto;
+}
+.pages-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--text-color);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pages-menu-item:hover { background: var(--btn-hover-bg); }
+.pages-menu-item.active {
+  font-weight: 600;
+  color: var(--accent-color);
+  background: var(--accent-soft);
+}
+.pages-menu-idx {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Body（flex-shrink: 1; min-height: 0）：通透无框纸面
+   ========================================================================== */
+.memo-body {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.memo-title-container {
+  padding: 10px 14px 4px 14px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.memo-title-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: var(--font-family);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-color);
+  padding: 0;
+}
+.memo-title-input::placeholder {
+  color: var(--text-subtle);
+  font-weight: 400;
+}
+
+.memo-textarea,
+.memo-preview {
+  width: 100%;
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-height: 0;
+  padding: 4px 14px 10px 14px;
+  color: var(--text-color);
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.65;
+  scrollbar-gutter: stable;
+}
+
+.memo-textarea {
+  display: none;
+  border: none;
+  background: transparent;
+  resize: none;
+  outline: none;
+}
+.memo-preview {
+  overflow-y: auto;
+  user-select: text;
+  cursor: text;
+}
+.memo-preview::-webkit-scrollbar,
+.memo-textarea::-webkit-scrollbar { width: 4px; }
+.memo-preview::-webkit-scrollbar-thumb,
+.memo-textarea::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 10px;
+}
+
+.preview-empty { color: var(--text-subtle); font-size: 14px; }
+.preview-line { min-height: 1.6em; white-space: pre-wrap; word-break: break-word; }
+.preview-h1 { margin: 2px 0 3px; font-size: 16.5px; font-weight: 650; line-height: 1.35; }
+.preview-h2 { margin: 3px 0 2px; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.preview-gap { height: 6px; }
+.preview-quote {
+  border-left: 2.5px solid var(--accent-color);
+  padding-left: 9px;
+  margin: 2px 0;
+  color: var(--text-muted);
+}
+.inline-code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.preview-link {
+  color: var(--accent-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.preview-link:hover { background: var(--accent-soft); }
+
+.checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 1.5px 0;
+}
+.checklist-item.is-checked .item-text {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-subtle);
+}
+.item-text { flex: 1; min-width: 0; }
+
+.preview-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-top: 4px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 4.5px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.preview-checkbox:hover {
+  border-color: var(--accent-color);
+  background: var(--accent-soft);
+}
+.preview-checkbox.checked {
+  background: var(--checkbox-checked-bg);
+  border-color: var(--checkbox-checked-bg);
+  color: var(--checkbox-checked-color);
+}
+.preview-checkbox.checked::after {
+  content: '✓';
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   Footer（24px，flex-shrink: 0）：超薄任务微进度条 + 状态 + 条件显隐删页
+   ========================================================================== */
+.memo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0 8px 0 14px;
+  border-top: 1px solid var(--line-color);
+  font-size: 11px;
+  color: var(--text-subtle);
+  gap: 8px;
+}
+
+.footer-left,
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.task-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.task-meter[hidden] { display: none; }
+.task-meter-track {
+  width: 38px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: var(--line-color);
+  overflow: hidden;
+}
+.task-meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent-color);
+  transition: width 180ms ease;
+}
+.task-meter.all-done { color: var(--accent-color); }
+
+.footer-page-hint {
+  border: none;
+  background: transparent;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+.footer-page-hint:hover {
+  background: var(--btn-hover-bg);
+  color: var(--text-muted);
+}
+.footer-page-hint[hidden] { display: none; }
+
+.footer-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-subtle);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease, color 140ms ease, opacity 150ms ease;
+}
+.footer-delete-btn:hover {
+  background: rgba(200, 55, 59, 0.12);
+  color: var(--danger-color);
+}
+.footer-delete-btn[hidden] { display: none; }
+
+/* 右键菜单 & Toast */
+.context-menu {
+  position: absolute;
+  display: none;
+  z-index: 1000;
+  width: 170px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  box-shadow: 0 10px 26px -6px rgba(15, 18, 28, 0.28);
+  padding: 4px;
+}
+.context-menu.open { display: block; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-color);
+  cursor: pointer;
+}
+.menu-item:hover:not([aria-disabled="true"]) { background: var(--btn-hover-bg); }
+.menu-item[aria-disabled="true"] { opacity: 0.42; cursor: not-allowed; }
+.menu-item-danger { color: var(--danger-color); }
+.menu-sep { height: 1px; background: var(--line-color); margin: 3px 4px; }
+
+.memo-toast {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  z-index: 980;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 16px -4px rgba(15, 18, 28, 0.24);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-color);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.memo-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ==========================================================================
+   220×180 极限小窗紧凑自适应断点（真实代码中对应 @media (max-width: 255px)）
+   ========================================================================== */
+.memo-container[data-size="min"] .memo-header {
+  height: 30px;
+  padding: 0 5px 0 7px;
+  gap: 4px;
+}
+.memo-container[data-size="min"] .action-btn {
+  width: 21px;
+  height: 21px;
+}
+.memo-container[data-size="min"] .memo-title-container {
+  padding: 6px 10px 2px 10px;
+}
+.memo-container[data-size="min"] .memo-title-input {
+  font-size: 14px;
+}
+.memo-container[data-size="min"] .memo-textarea,
+.memo-container[data-size="min"] .memo-preview {
+  padding: 2px 10px 6px 10px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.memo-container[data-size="min"] .memo-footer {
+  height: 22px;
+  padding: 0 6px 0 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="stage-head">
+  <h1 class="stage-title">MiaoMemo 方案 B · 顶部圆点页签轨（可交互原型）</h1>
+  <p class="stage-sub">去双层画框一体纸面 · 顶栏可视化圆点页轨（>6页自动折叠） · 24px 超薄任务进度底轨</p>
+
+  <div class="viewer-bar">
+    <div class="bar-group">
+      <span class="bar-label">主题</span>
+      <button class="chip swatch-white" data-stage-theme="white" aria-pressed="true" title="经典白"></button>
+      <button class="chip swatch-yellow" data-stage-theme="yellow" aria-pressed="false" title="暖阳黄"></button>
+      <button class="chip swatch-pink" data-stage-theme="pink" aria-pressed="false" title="蜜桃粉"></button>
+      <button class="chip swatch-blue" data-stage-theme="blue" aria-pressed="false" title="晴空蓝"></button>
+      <button class="chip swatch-green" data-stage-theme="green" aria-pressed="false" title="薄荷绿"></button>
+      <button class="chip swatch-purple" data-stage-theme="purple" aria-pressed="false" title="薰衣紫"></button>
+      <button class="chip swatch-dark" data-stage-theme="dark" aria-pressed="false" title="墨夜深色"></button>
+    </div>
+
+    <span class="bar-sep"></span>
+
+    <div class="bar-group">
+      <span class="bar-label">窗口</span>
+      <button class="pill-btn" data-stage-size="min" aria-pressed="false">220×180</button>
+      <button class="pill-btn" data-stage-size="default" aria-pressed="true">300×350</button>
+      <button class="pill-btn" data-stage-size="wide" aria-pressed="false">380×420</button>
+    </div>
+
+    <span class="bar-sep"></span>
+
+    <div class="bar-group">
+      <span class="bar-label">页数场景</span>
+      <button class="pill-btn" data-stage-pages="1" aria-pressed="false">1 页</button>
+      <button class="pill-btn" data-stage-pages="4" aria-pressed="true">4 页 (圆点)</button>
+      <button class="pill-btn" data-stage-pages="8" aria-pressed="false">8 页 (折叠)</button>
+    </div>
+
+    <span class="bar-sep"></span>
+
+    <div class="bar-group">
+      <button class="pill-btn" id="toggleDeskBtn" aria-pressed="false">深色 IDE 背景</button>
+      <button class="pill-btn" id="toggleIdleBtn" aria-pressed="false">静止弱化态</button>
+    </div>
+  </div>
+</div>
+
+<div class="desk-canvas">
+  <div class="ide-backdrop">fn open_external_url(app: AppHandle, url: String) -> Result&lt;(), String&gt; {
+    let parsed = validate_external_url(&amp;url)?;
+    app.opener()
+        .open_url(parsed.as_str(), None::&lt;&amp;str&gt;)
+        .map_err(|error| error.to_string())
+}
+
+// MiaoMemo Store: atomic write (tmp -&gt; rename) + 250ms debounce
+pub fn flush_now(&amp;self) -&gt; io::Result&lt;()&gt; {
+    let mut inner = self.lock_inner();
+    if !inner.dirty || inner.read_only { return Ok(()); }
+    write_atomic(&amp;inner.path, &amp;inner.db)?;
+    inner.dirty = false;
+    Ok(())
+}</div>
+
+  <!-- 便签本体 -->
+  <div class="memo-container theme-white" id="memoContainer" data-size="default">
+    <header class="memo-header" id="memoHeader" data-tauri-drag-region>
+      <button class="color-trigger" id="colorTriggerBtn" type="button" title="切换主题颜色" aria-label="切换主题颜色">
+        <span class="color-dot"></span>
+      </button>
+
+      <div class="header-rail-zone" data-tauri-drag-region>
+        <div class="page-dot-rail" id="pageDotRail" role="tablist" aria-label="便签页面"></div>
+        <button class="rail-add-btn" id="addPageBtn" type="button" title="新建下一页 (Ctrl+T)" aria-label="新建下一页">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="header-drag-spacer" data-tauri-drag-region></div>
+      </div>
+
+      <div class="header-actions">
+        <button class="action-btn" id="pinBtn" type="button" title="始终置顶 (Ctrl+Shift+P)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h-6l-.7 5.3L5 12v1.6h6.4V20l.6.6.6-.6v-6.4H19V12l-3.3-2.7L15 4z"/></svg>
+        </button>
+        <button class="action-btn" id="addNoteBtn" type="button" title="新建便签窗口 (Ctrl+N)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="14" rx="2.5"/><path d="M10 8.5v5M7.5 11h5"/><path d="M17 9h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-1"/></svg>
+        </button>
+        <button class="action-btn action-btn-danger" id="closeBtn" type="button" title="关闭便签">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- 色板弹出层 -->
+      <div class="swatch-popover" id="swatchPopover" role="menu" aria-label="选择主题颜色">
+        <button class="theme-swatch swatch-white active" data-color="white" title="经典白"></button>
+        <button class="theme-swatch swatch-yellow" data-color="yellow" title="暖阳黄"></button>
+        <button class="theme-swatch swatch-pink" data-color="pink" title="蜜桃粉"></button>
+        <button class="theme-swatch swatch-blue" data-color="blue" title="晴空蓝"></button>
+        <button class="theme-swatch swatch-green" data-color="green" title="薄荷绿"></button>
+        <button class="theme-swatch swatch-purple" data-color="purple" title="薰衣紫"></button>
+        <button class="theme-swatch swatch-dark" data-color="dark" title="墨夜深色"></button>
+      </div>
+
+      <!-- 顶部下拉页面目录 -->
+      <div class="pages-menu" id="pagesMenu" role="menu" aria-label="跳转至页面">
+        <div class="pages-menu-title">页面目录</div>
+        <div class="pages-menu-list" id="pagesMenuList"></div>
+      </div>
+
+      <!-- 圆点悬停标题提示 -->
+      <div class="dot-tooltip" id="dotTooltip" aria-hidden="true"></div>
+    </header>
+
+    <main class="memo-body">
+      <div class="memo-title-container">
+        <input type="text" class="memo-title-input" id="memoTitleInput" placeholder="页标题…" autocomplete="off">
+      </div>
+      <textarea class="memo-textarea" id="memoTextarea" placeholder="在此输入便签内容，支持 Markdown 与 - [ ] 任务…"></textarea>
+      <div class="memo-preview" id="memoPreview"></div>
+    </main>
+
+    <footer class="memo-footer">
+      <div class="footer-left">
+        <div class="task-meter" id="taskMeter" hidden>
+          <span class="task-meter-track"><span class="task-meter-fill" id="taskMeterFill"></span></span>
+          <span id="taskMeterText">0/0</span>
+        </div>
+        <button class="footer-page-hint" id="footerPageHint" type="button" title="查看页面目录" hidden>1 / 1</button>
+      </div>
+      <div class="footer-right">
+        <button class="footer-delete-btn" id="deletePageBtn" type="button" title="删除当前页" aria-label="删除当前页">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2m3 0-.7 12a1.5 1.5 0 0 1-1.5 1.5H8.7A1.5 1.5 0 0 1 7.2 19L6.5 7"/></svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- 右键菜单 -->
+    <div class="context-menu" id="contextMenu" role="menu">
+      <div class="menu-item" id="menuCopyPage">复制本页内容</div>
+      <div class="menu-item" id="menuClearDone" aria-disabled="false">清理已完成任务</div>
+      <div class="menu-sep"></div>
+      <div class="menu-item menu-item-danger" id="menuDeleteNote">删除当前便签</div>
+      <div class="menu-sep"></div>
+      <div class="menu-item menu-item-danger" id="menuQuitApp">退出 MiaoMemo</div>
+    </div>
+
+    <div class="memo-toast" id="memoToast"></div>
+  </div>
+</div>
+
+<div class="stage-hints">
+  <span>点击顶部圆点切页 · <b>点击已激活的胶囊条</b>展开目录</span>
+  <span>悬停圆点预览页标题</span>
+  <span>快捷键：<code>Ctrl+[</code> / <code>Ctrl+]</code> 翻页 · <code>Ctrl+T</code> 加页</span>
+  <span>预览区划词复制不切编辑 · 右键体验 P0 菜单</span>
+</div>
+
+<script>
+const PRESETS = {
+  1: [
+    {
+      title: '今日速记',
+      content: '- [x] 完成 P0 交互优化\n- [ ] 评审方案 B 顶部圆点页签轨\n- [ ] 核对 220×180 极限小窗\n\n参考 https://tauri.app/v2/。'
+    }
+  ],
+  4: [
+    {
+      title: '迭代清单',
+      content: '- [x] 预览态划词保护\n- [x] 行内 URL 安全打开\n- [ ] 顶部圆点页签轨落地\n- [ ] 补充端到端验证\n\n> 勾选任务观察底栏极细进度条变化。'
+    },
+    {
+      title: '设计决策',
+      content: '**核心变化**\n1. 拆掉双层画框，回归一体柔光纸面\n2. 翻页上移顶栏圆点轨，底栏压至 `24px`\n3. 单页自动隐藏禁用态删页按钮\n\n文档见 https://example.com/spec?v=2。'
+    },
+    {
+      title: '会议纪要',
+      content: '周三同步要点：\n- 保留 `flex-shrink: 0` 顶底栏红线\n- 不引入远程字体\n- 超 6 页自动折叠为胶囊目录'
+    },
+    {
+      title: '灵感随笔',
+      content: '好的桌面便签应当像桌上的一叠索引卡：\n平时安静不抢戏，伸手一触就能翻页与记录。'
+    }
+  ],
+  8: Array.from({ length: 8 }, (_, i) => ({
+    title: ['周计划', '设计稿', '代码评审', '接口联调', '回归测试', '发布清单', '用户反馈', '下版想法'][i],
+    content: i === 0
+      ? '- [x] 准备 8 页折叠态测试\n- [ ] 点击顶栏 1/8 胶囊展开目录\n\n超过 6 页自动收拢，防止顶栏溢出。'
+      : `这是第 ${i + 1} 页的示例内容。\n\n可用 Ctrl+[ / Ctrl+] 或顶栏目录胶囊快速跳转。`
+  }))
+};
+
+let pages = structuredClone(PRESETS[4]);
+let currentIndex = 0;
+let toastTimer = null;
+
+const container = document.getElementById('memoContainer');
+const dotRail = document.getElementById('pageDotRail');
+const addPageBtn = document.getElementById('addPageBtn');
+const deletePageBtn = document.getElementById('deletePageBtn');
+const titleInput = document.getElementById('memoTitleInput');
+const textarea = document.getElementById('memoTextarea');
+const preview = document.getElementById('memoPreview');
+const taskMeter = document.getElementById('taskMeter');
+const taskMeterFill = document.getElementById('taskMeterFill');
+const taskMeterText = document.getElementById('taskMeterText');
+const footerPageHint = document.getElementById('footerPageHint');
+const pagesMenu = document.getElementById('pagesMenu');
+const pagesMenuList = document.getElementById('pagesMenuList');
+const dotTooltip = document.getElementById('dotTooltip');
+const swatchPopover = document.getElementById('swatchPopover');
+const colorTriggerBtn = document.getElementById('colorTriggerBtn');
+const pinBtn = document.getElementById('pinBtn');
+const contextMenu = document.getElementById('contextMenu');
+const menuClearDone = document.getElementById('menuClearDone');
+const memoToast = document.getElementById('memoToast');
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderInline(text) {
+  const tokens = [];
+  let s = String(text).replace(/`([^`\n]+)`/g, (_, c) => {
+    const id = tokens.length;
+    tokens.push(`<code class="inline-code">${escapeHtml(c)}</code>`);
+    return `\u0000T${id}\u0000`;
+  });
+  s = s.replace(/https?:\/\/[^\x00-\x20<>"'\x7f-\uffff]+/g, (m) => {
+    const clean = m.replace(/[.,;:!?)]+$/, '');
+    const trail = m.slice(clean.length);
+    const id = tokens.length;
+    const esc = escapeHtml(clean);
+    tokens.push(`<a class="preview-link" href="${esc}" data-href="${esc}">${esc}</a>`);
+    return `\u0000T${id}\u0000${trail}`;
+  });
+  s = escapeHtml(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  return s.replace(/\u0000T(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+}
+
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  memoToast.textContent = msg;
+  memoToast.classList.add('visible');
+  toastTimer = setTimeout(() => memoToast.classList.remove('visible'), 1800);
+}
+
+function pageDisplayTitle(page, idx) {
+  const t = (page.title || '').trim();
+  if (t) return t;
+  const first = (page.content || '').trim().split('\n')[0]?.replace(/^[#\-*\[\]xX\s]+/, '').trim();
+  return first ? first.slice(0, 14) : `第 ${idx + 1} 页`;
+}
+
+function maxInlineDots() {
+  return container.dataset.size === 'min' ? 4 : 6;
+}
+
+function renderDotRail() {
+  dotRail.innerHTML = '';
+  const total = pages.length;
+  if (total > maxInlineDots()) {
+    const btn = document.createElement('button');
+    btn.className = 'page-pill-btn';
+    btn.type = 'button';
+    btn.title = '点击查看全部页面目录';
+    btn.innerHTML = `<span>${currentIndex + 1} / ${total}</span><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePagesMenu();
+    });
+    dotRail.appendChild(btn);
+    return;
+  }
+
+  pages.forEach((p, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'page-dot-btn' + (idx === currentIndex ? ' active' : '');
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(idx === currentIndex));
+    btn.setAttribute('aria-label', `${idx + 1}. ${pageDisplayTitle(p, idx)}`);
+    btn.innerHTML = '<span class="page-dot-pill"></span>';
+
+    btn.addEventListener('mouseenter', () => {
+      dotTooltip.textContent = `${idx + 1}. ${pageDisplayTitle(p, idx)}`;
+      const left = Math.min(Math.max(8, btn.offsetLeft), container.clientWidth - 110);
+      dotTooltip.style.left = `${left}px`;
+      dotTooltip.classList.add('visible');
+    });
+    btn.addEventListener('mouseleave', () => dotTooltip.classList.remove('visible'));
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dotTooltip.classList.remove('visible');
+      if (idx === currentIndex) {
+        togglePagesMenu();
+      } else {
+        syncCurrent();
+        currentIndex = idx;
+        loadPage();
+      }
+    });
+    dotRail.appendChild(btn);
+  });
+}
+
+function renderPagesMenu() {
+  pagesMenuList.innerHTML = '';
+  pages.forEach((p, idx) => {
+    const item = document.createElement('div');
+    item.className = 'pages-menu-item' + (idx === currentIndex ? ' active' : '');
+    item.innerHTML = `<span class="pages-menu-idx">${idx + 1}.</span><span>${escapeHtml(pageDisplayTitle(p, idx))}</span>`;
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+      syncCurrent();
+      currentIndex = idx;
+      pagesMenu.classList.remove('open');
+      loadPage();
+    });
+    pagesMenuList.appendChild(item);
+  });
+}
+
+function togglePagesMenu() {
+  swatchPopover.classList.remove('open');
+  contextMenu.classList.remove('open');
+  if (pagesMenu.classList.contains('open')) {
+    pagesMenu.classList.remove('open');
+    return;
+  }
+  syncCurrent();
+  renderPagesMenu();
+  pagesMenu.classList.add('open');
+}
+
+function updateFooter() {
+  const lines = textarea.value.split('\n');
+  let total = 0, done = 0;
+  for (const line of lines) {
+    const m = line.match(/^\s*-\s*\[([ xX])\]/);
+    if (m) {
+      total += 1;
+      if (m[1].toLowerCase() === 'x') done += 1;
+    }
+  }
+  if (total > 0) {
+    taskMeter.hidden = false;
+    taskMeterText.textContent = `${done}/${total}`;
+    taskMeterFill.style.width = `${Math.round((done / total) * 100)}%`;
+    taskMeter.classList.toggle('all-done', done === total);
+    footerPageHint.hidden = true;
+  } else {
+    taskMeter.hidden = true;
+    if (pages.length > 1) {
+      footerPageHint.hidden = false;
+      footerPageHint.textContent = `第 ${currentIndex + 1} / ${pages.length} 页`;
+    } else {
+      footerPageHint.hidden = true;
+    }
+  }
+  deletePageBtn.hidden = pages.length <= 1;
+}
+
+function renderPreview() {
+  const text = textarea.value;
+  updateFooter();
+  if (!text.trim()) {
+    preview.innerHTML = '<div class="preview-empty">在此输入便签内容…（点击编辑）</div>';
+    return;
+  }
+  const html = text.split('\n').map((line, i) => {
+    const chk = line.match(/^(\s*-\s*)\[([ xX])\]\s*(.*)$/);
+    if (chk) {
+      const checked = chk[2].toLowerCase() === 'x';
+      return `<div class="preview-line checklist-item${checked ? ' is-checked' : ''}" data-line="${i}"><span class="preview-checkbox${checked ? ' checked' : ''}" data-line="${i}"></span><span class="item-text">${renderInline(chk[3])}</span></div>`;
+    }
+    if (line.startsWith('> ')) return `<div class="preview-line preview-quote" data-line="${i}">${renderInline(line.slice(2))}</div>`;
+    if (line.startsWith('# ')) return `<h1 class="preview-line preview-h1" data-line="${i}">${renderInline(line.slice(2))}</h1>`;
+    if (!line.trim()) return `<div class="preview-gap" data-line="${i}"></div>`;
+    return `<div class="preview-line" data-line="${i}">${renderInline(line)}</div>`;
+  }).join('');
+  preview.innerHTML = html;
+}
+
+function syncCurrent() {
+  pages[currentIndex] = { title: titleInput.value, content: textarea.value };
+}
+
+function loadPage() {
+  const p = pages[currentIndex] || { title: '', content: '' };
+  titleInput.value = p.title;
+  textarea.value = p.content;
+  textarea.style.display = 'none';
+  preview.style.display = 'block';
+  renderDotRail();
+  renderPreview();
+}
+
+function switchToEdit() {
+  preview.style.display = 'none';
+  textarea.style.display = 'block';
+  textarea.focus();
+}
+
+preview.addEventListener('click', (e) => {
+  const chk = e.target.closest('.preview-checkbox');
+  if (chk) {
+    e.stopPropagation();
+    const idx = Number(chk.dataset.line);
+    const lines = textarea.value.split('\n');
+    lines[idx] = lines[idx].replace(/\[([ xX])\]/, (_, c) => (c.toLowerCase() === 'x' ? '[ ]' : '[x]'));
+    textarea.value = lines.join('\n');
+    syncCurrent();
+    renderPreview();
+    return;
+  }
+  const hasSelection = (window.getSelection()?.toString().trim().length || 0) > 0;
+  const link = e.target.closest('.preview-link');
+  if (link) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (hasSelection) return;
+    showToast(`安全外链打开：${link.dataset.href}`);
+    return;
+  }
+  if (hasSelection) return;
+  switchToEdit();
+});
+
+textarea.addEventListener('input', () => { syncCurrent(); updateFooter(); });
+textarea.addEventListener('blur', () => {
+  setTimeout(() => {
+    if (document.activeElement === textarea || document.activeElement === titleInput) return;
+    textarea.style.display = 'none';
+    preview.style.display = 'block';
+    renderPreview();
+  }, 150);
+});
+titleInput.addEventListener('input', () => { syncCurrent(); renderDotRail(); });
+
+addPageBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  syncCurrent();
+  pages.splice(currentIndex + 1, 0, { title: '', content: '' });
+  currentIndex += 1;
+  loadPage();
+  titleInput.focus();
+  showToast(`已新建第 ${currentIndex + 1} 页`);
+});
+
+deletePageBtn.addEventListener('click', () => {
+  if (pages.length <= 1) return;
+  pages.splice(currentIndex, 1);
+  if (currentIndex >= pages.length) currentIndex = pages.length - 1;
+  loadPage();
+  showToast('已删除当前页');
+});
+
+footerPageHint.addEventListener('click', (e) => { e.stopPropagation(); togglePagesMenu(); });
+pinBtn.addEventListener('click', () => {
+  const next = pinBtn.getAttribute('aria-pressed') !== 'true';
+  pinBtn.setAttribute('aria-pressed', String(next));
+  pinBtn.classList.toggle('pinned', next);
+  showToast(next ? '已始终置顶' : '已取消置顶');
+});
+document.getElementById('addNoteBtn').addEventListener('click', () => showToast('新建独立便签窗口'));
+document.getElementById('closeBtn').addEventListener('click', () => showToast('已保存并直接关闭窗口（无弹窗）'));
+
+function applyTheme(color) {
+  [...container.classList].filter((c) => c.startsWith('theme-')).forEach((c) => container.classList.remove(c));
+  container.classList.add(`theme-${color}`);
+  document.querySelectorAll('.theme-swatch').forEach((s) => s.classList.toggle('active', s.dataset.color === color));
+  document.querySelectorAll('[data-stage-theme]').forEach((s) => s.setAttribute('aria-pressed', String(s.dataset.stageTheme === color)));
+}
+
+colorTriggerBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  pagesMenu.classList.remove('open');
+  contextMenu.classList.remove('open');
+  swatchPopover.classList.toggle('open');
+});
+document.querySelectorAll('.theme-swatch').forEach((s) => s.addEventListener('click', (e) => {
+  e.stopPropagation();
+  applyTheme(s.dataset.color);
+  swatchPopover.classList.remove('open');
+}));
+
+container.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  swatchPopover.classList.remove('open');
+  pagesMenu.classList.remove('open');
+  const hasDone = /^\s*-\s*\[[xX]\]/m.test(textarea.value);
+  menuClearDone.setAttribute('aria-disabled', hasDone ? 'false' : 'true');
+  const rect = container.getBoundingClientRect();
+  const x = Math.min(e.clientX - rect.left, rect.width - 176);
+  const y = Math.min(e.clientY - rect.top, rect.height - 150);
+  contextMenu.style.left = `${Math.max(4, x)}px`;
+  contextMenu.style.top = `${Math.max(4, y)}px`;
+  contextMenu.classList.add('open');
+});
+
+document.getElementById('menuCopyPage').addEventListener('click', () => {
+  contextMenu.classList.remove('open');
+  const t = titleInput.value.trim();
+  const b = textarea.value;
+  navigator.clipboard?.writeText(t ? `${t}\n${b}` : b).catch(() => {});
+  showToast('已复制本页');
+});
+menuClearDone.addEventListener('click', () => {
+  if (menuClearDone.getAttribute('aria-disabled') === 'true') return;
+  contextMenu.classList.remove('open');
+  const before = textarea.value.split('\n');
+  const kept = before.filter((l) => !/^\s*-\s*\[[xX]\]/.test(l));
+  const removed = before.length - kept.length;
+  if (removed > 0) {
+    textarea.value = kept.join('\n').replace(/^\n+|\n+$/g, '');
+    syncCurrent();
+    renderPreview();
+    showToast(`已清理 ${removed} 项已完成任务`);
+  }
+});
+document.getElementById('menuDeleteNote').addEventListener('click', () => {
+  contextMenu.classList.remove('open');
+  showToast('触发删除便签二次确认');
+});
+document.getElementById('menuQuitApp').addEventListener('click', () => {
+  contextMenu.classList.remove('open');
+  showToast('触发 flush 握手并退出 MiaoMemo');
+});
+
+document.addEventListener('click', () => {
+  swatchPopover.classList.remove('open');
+  pagesMenu.classList.remove('open');
+  contextMenu.classList.remove('open');
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    swatchPopover.classList.remove('open');
+    pagesMenu.classList.remove('open');
+    contextMenu.classList.remove('open');
+    if (document.activeElement === textarea) textarea.blur();
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    if (e.key === '[') {
+      e.preventDefault();
+      if (currentIndex > 0) { syncCurrent(); currentIndex -= 1; loadPage(); }
+    } else if (e.key === ']') {
+      e.preventDefault();
+      if (currentIndex < pages.length - 1) { syncCurrent(); currentIndex += 1; loadPage(); }
+    } else if (e.key.toLowerCase() === 't') {
+      e.preventDefault();
+      addPageBtn.click();
+    }
+  }
+});
+
+/* 舞台控制栏 */
+document.querySelectorAll('[data-stage-theme]').forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.stageTheme)));
+document.querySelectorAll('[data-stage-size]').forEach((b) => b.addEventListener('click', () => {
+  container.dataset.size = b.dataset.stageSize;
+  document.querySelectorAll('[data-stage-size]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  renderDotRail();
+}));
+document.querySelectorAll('[data-stage-pages]').forEach((b) => b.addEventListener('click', () => {
+  pages = structuredClone(PRESETS[Number(b.dataset.stagePages)]);
+  currentIndex = 0;
+  document.querySelectorAll('[data-stage-pages]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  pagesMenu.classList.remove('open');
+  loadPage();
+}));
+document.getElementById('toggleDeskBtn').addEventListener('click', (e) => {
+  const on = document.body.classList.toggle('desk-dark');
+  e.currentTarget.setAttribute('aria-pressed', String(on));
+});
+document.getElementById('toggleIdleBtn').addEventListener('click', (e) => {
+  const on = container.classList.toggle('is-idle-demo');
+  e.currentTarget.setAttribute('aria-pressed', String(on));
+});
+
+loadPage();
+</script>
+</body>
+</html>

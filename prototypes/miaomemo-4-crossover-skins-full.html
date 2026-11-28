@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiaoMemo · 四套跨界 UI 全功能表现力原型</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0c101a;
+      --foreground: #f1f5f9;
+      --card: #111827;
+      --border: #1e293b;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #090d16;
+    }
+    body {
+      font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+    }
+
+    /* Desktop Wallpapers */
+    .wp-ide {
+      background:
+        radial-gradient(circle at 16% 18%, rgba(56, 189, 248, 0.22), transparent 44%),
+        radial-gradient(circle at 84% 78%, rgba(168, 85, 247, 0.22), transparent 46%),
+        linear-gradient(135deg, #0d1322 0%, #19183a 54%, #090c14 100%);
+    }
+    .wp-warm {
+      background:
+        radial-gradient(circle at 22% 20%, rgba(251, 146, 60, 0.34), transparent 48%),
+        radial-gradient(circle at 82% 76%, rgba(20, 184, 166, 0.26), transparent 50%),
+        linear-gradient(135deg, #27221f 0%, #443b34 55%, #1a1715 100%);
+    }
+    .wp-light {
+      background:
+        radial-gradient(circle at 18% 20%, rgba(147, 197, 253, 0.45), transparent 46%),
+        radial-gradient(circle at 82% 80%, rgba(253, 186, 116, 0.40), transparent 48%),
+        linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 55%, #dbeafe 100%);
+    }
+    .wp-code-grid {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.035) 0px,
+        rgba(255,255,255,0.035) 1px,
+        transparent 1px,
+        transparent 24px
+      );
+    }
+
+    /* Animations */
+    @keyframes stampSlam {
+      0% { transform: rotate(-16deg) scale(1.9); opacity: 0; }
+      72% { transform: rotate(-11deg) scale(0.94); opacity: 0.95; }
+      100% { transform: rotate(-11deg) scale(1); opacity: 0.88; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.38); opacity: 0.4; }
+    }
+    @keyframes clipFlash {
+      0% { background-color: rgba(250, 204, 21, 0.36); }
+      100% { background-color: transparent; }
+    }
+    @keyframes ringShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+    .anim-stamp { animation: stampSlam 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-pulse { animation: pulseDot 1.15s infinite; }
+    .anim-flash { animation: clipFlash 1.4s ease-out; }
+    .anim-ring { animation: ringShake 0.45s ease-in-out infinite; }
+
+    /* ==============================================================
+       SKIN 01: THERMAL POS RECEIPT (High-Tactile Paper & Metal Slot)
+       ============================================================== */
+    .skin-01-sawtooth {
+      height: 11px;
+      width: 100%;
+      background:
+        linear-gradient(135deg, var(--skin-paper) 33.33%, transparent 33.33%) 0 0 / 11px 11px repeat-x,
+        linear-gradient(225deg, var(--skin-paper) 33.33%, transparent 33.33%) 0 0 / 11px 11px repeat-x;
+      filter: drop-shadow(0 7px 9px rgba(0, 0, 0, 0.36));
+    }
+    .skin-01-slot {
+      background: linear-gradient(180deg, #3f3f46 0%, #222226 42%, #0e0e11 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.8),
+        0 6px 14px rgba(0, 0, 0, 0.55);
+    }
+    .skin-01-paper {
+      box-shadow:
+        inset 0 16px 16px -10px rgba(0, 0, 0, 0.36),
+        inset 10px 0 12px -10px rgba(0, 0, 0, 0.22),
+        inset -10px 0 12px -10px rgba(0, 0, 0, 0.24),
+        0 14px 26px rgba(0, 0, 0, 0.30);
+    }
+    .paper-grain-overlay {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+    .receipt-perf-line {
+      border-top: 1.5px dashed rgba(68, 64, 60, 0.32);
+      position: relative;
+    }
+    .receipt-perf-line::before,
+    .receipt-perf-line::after {
+      content: '';
+      position: absolute;
+      top: -4px;
+      width: 6px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .receipt-perf-line::before { left: -3px; }
+    .receipt-perf-line::after { right: -3px; }
+    .distressed-stamp {
+      -webkit-mask-image: repeating-linear-gradient(-25deg, rgba(0,0,0,0.95) 0 4px, rgba(0,0,0,0.58) 4px 5.5px);
+      mask-image: repeating-linear-gradient(-25deg, rgba(0,0,0,0.95) 0 4px, rgba(0,0,0,0.58) 4px 5.5px);
+    }
+
+    /* ==============================================================
+       SKIN 02: ZZZ POP-STREET CASSETTE
+       ============================================================== */
+    .skin-02-shell {
+      border: 2.5px solid #0e0e12;
+      box-shadow: 6px 6px 0px #0e0e12;
+      border-radius: 10px;
+    }
+    .skin-02-hazard {
+      background: repeating-linear-gradient(
+        -45deg,
+        #111115 0px,
+        #111115 7px,
+        var(--skin-accent) 7px,
+        var(--skin-accent) 14px
+      );
+    }
+    .skin-02-btn:active {
+      transform: translate(2px, 2px);
+    }
+
+    /* ==============================================================
+       SKIN 03: SATIN-BRASS LUGGAGE TAG (Balanced Metallic + Max Writing Area)
+       ============================================================== */
+    .skin-03-tag {
+      clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%, 0 16px);
+      -webkit-mask-image: radial-gradient(circle 6.5px at 50% 14px, transparent 6px, black 6.5px);
+      mask-image: radial-gradient(circle 6.5px at 50% 14px, transparent 6px, black 6.5px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 248, 224, 0.72),
+        inset 0 -2px 5px rgba(60, 42, 18, 0.14);
+    }
+    .skin-03-hub-shell {
+      clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 248, 224, 0.72),
+        inset 0 -2px 5px rgba(60, 42, 18, 0.14);
+    }
+    .skin-03-tag-shaded {
+      clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+      -webkit-mask-image: radial-gradient(circle 5.5px at 50% 13px, transparent 5px, black 5.5px);
+      mask-image: radial-gradient(circle 5.5px at 50% 13px, transparent 5px, black 5.5px);
+    }
+    .skin-03-eyelet {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: conic-gradient(
+        from 30deg,
+        #6E4916 0deg,
+        #E4C076 52deg,
+        #FFF2C2 86deg,
+        #AF7C34 142deg,
+        #4E310D 202deg,
+        #D4A455 266deg,
+        #F7E3A4 306deg,
+        #6E4916 360deg
+      );
+      -webkit-mask-image: radial-gradient(circle 6.5px at center, transparent 6px, black 6.5px);
+      mask-image: radial-gradient(circle 6.5px at center, transparent 6px, black 6.5px);
+      box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.42),
+        inset 0 0 0 1px rgba(255, 246, 214, 0.52);
+    }
+    .skin-03-header-strip {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.05) 0px,
+          rgba(255, 255, 255, 0.05) 1px,
+          rgba(0, 0, 0, 0.03) 1px,
+          rgba(0, 0, 0, 0.03) 2px
+        ),
+        linear-gradient(
+          112deg,
+          rgba(166, 122, 56, 0.16) 0%,
+          rgba(235, 206, 142, 0.28) 46%,
+          rgba(154, 112, 52, 0.14) 100%
+        );
+    }
+    .skin-03-brass-hairline {
+      height: 1.5px;
+      background: linear-gradient(
+        90deg,
+        rgba(154, 114, 58, 0.28) 0%,
+        rgba(182, 139, 76, 0.82) 28%,
+        rgba(240, 214, 152, 0.96) 50%,
+        rgba(182, 139, 76, 0.82) 72%,
+        rgba(154, 114, 58, 0.28) 100%
+      );
+    }
+    .skin-03-frame {
+      border: 1.5px solid rgba(154, 114, 58, 0.72);
+      box-shadow:
+        inset 0 0 0 2px rgba(246, 224, 168, 0.42),
+        inset 0 0 0 3px rgba(154, 114, 58, 0.34);
+    }
+
+    /* ==============================================================
+       SKIN 05: POOLSUITE / PLAYDATE NEO-RETRO OS
+       ============================================================== */
+    .skin-05-shell {
+      border: 2px solid var(--skin-ink);
+    }
+    .skin-05-dither {
+      position: absolute;
+      inset: 6px -6px -6px 6px;
+      z-index: 0;
+      background-image: radial-gradient(var(--skin-ink) 1.15px, transparent 1.15px);
+      background-size: 3px 3px;
+      pointer-events: none;
+    }
+    .skin-05-pinstripe {
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--skin-ink) 0px,
+        var(--skin-ink) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Scrollbar styling */
+    .thin-scroll::-webkit-scrollbar { width: 4px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(127,127,127,0.35); border-radius: 99px; }
+
+    /* Vertical Ear Text */
+    .vertical-ear-text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      letter-spacing: 1.5px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div class="max-w-6xl mx-auto px-4 py-4 space-y-4">
+    <!-- Top Studio Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base font-bold tracking-tight">MiaoMemo · 四套跨界 UI 全功能表现力原型</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          把全部真实功能（7色主题 · 3档透度 · 卷起 · 26px贴边 · 剪贴板收集 · 行内倒计时/代码/短链 · 多页排序拆页 · 5秒撤销 · 右键菜单 · Note Hub）完整套入 01 / 02 / 03 / 05
+        </p>
+      </div>
+      <!-- Skin Switcher -->
+      <div class="flex flex-wrap items-center gap-1.5" id="skinTabs"></div>
+    </div>
+
+    <!-- Simulation Control Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[var(--muted-foreground)] font-medium">窗口形态</span>
+        <div class="inline-flex rounded-md border border-[var(--border)] overflow-hidden" id="modeBtns">
+          <button data-mode="normal" class="px-2.5 py-1 font-medium">正常展开</button>
+          <button data-mode="shaded" class="px-2.5 py-1 font-medium border-l border-[var(--border)]">卷起 Shade</button>
+          <button data-mode="docked" class="px-2.5 py-1 font-medium border-l border-[var(--border)]">贴边 26px</button>
+        </div>
+
+        <span class="text-[var(--muted-foreground)] font-medium ml-2">壁纸</span>
+        <div class="inline-flex rounded-md border border-[var(--border)] overflow-hidden" id="wpBtns">
+          <button data-wp="ide" class="px-2 py-1">深色 IDE</button>
+          <button data-wp="warm" class="px-2 py-1 border-l border-[var(--border)]">暖调桌面</button>
+          <button data-wp="light" class="px-2 py-1 border-l border-[var(--border)]">浅色壁纸</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="simClipBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition">📋 模拟外部 Ctrl+C 捕获</button>
+        <button id="simDueBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition">🔔 模拟倒计时到点</button>
+        <button id="toggleHubBtn" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">🔍 显示/隐藏 Note Hub</button>
+      </div>
+    </div>
+
+    <!-- Main Interactive Desktop Stage -->
+    <div id="desktopStage" class="wp-ide wp-code-grid rounded-2xl border border-[var(--border)] p-6 relative overflow-hidden min-h-[510px] flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 transition-all">
+      <!-- Subtle fake IDE code in background to show off true window transparency & cutouts -->
+      <div id="bgCodeWatermark" class="absolute top-4 left-5 font-mono-code text-xs text-white/15 pointer-events-none leading-6 select-none">
+        <div>// src-tauri/src/main.rs</div>
+        <div>WebviewWindowBuilder::new(app, &amp;id, url)</div>
+        <div>&nbsp;&nbsp;.transparent(true)</div>
+        <div>&nbsp;&nbsp;.decorations(false)</div>
+        <div>&nbsp;&nbsp;.always_on_top(note.is_pinned)</div>
+      </div>
+
+      <!-- Left/Center: Live Full-Featured Sticky Note -->
+      <div class="relative z-10 flex flex-col items-center gap-2.5">
+        <div id="noteStageHost" class="relative flex items-center justify-center min-h-[400px]"></div>
+        <div class="text-[11px] px-3 py-1 rounded-full bg-black/45 text-white/80 backdrop-blur-sm border border-white/10">
+          提示：点击正文可真实编辑（按 <kbd class="px-1 bg-white/15 rounded font-mono-code">Esc</kbd> 退回预览）· 右键卡片打开上下文菜单 · 勾选全部任务触发皮肤彩蛋
+        </div>
+      </div>
+
+      <!-- Right: Synchronized Note Hub Preview + Skin Design Spec -->
+      <div class="relative z-10 flex flex-col gap-4 w-full max-w-[360px]">
+        <div id="hubHost"></div>
+        <div id="specCard" class="rounded-xl p-3.5 bg-black/55 backdrop-blur-md border border-white/15 text-white/90 text-xs space-y-2"></div>
+      </div>
+
+      <!-- Custom Context Menu (Positioned inside stage) -->
+      <div id="ctxMenu" class="hidden fixed z-50 w-48 rounded-lg shadow-2xl p-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 4 Skins x 7 Color Palettes
+    // =========================================================================
+    const COLOR_KEYS = [
+      { id: 'white', label: '经典白', dot: '#F4F4F0' },
+      { id: 'yellow', label: '暖阳黄', dot: '#FDE047' },
+      { id: 'pink', label: '蜜桃粉', dot: '#F9A8D4' },
+      { id: 'blue', label: '晴空蓝', dot: '#93C5FD' },
+      { id: 'green', label: '薄荷绿', dot: '#86EFAC' },
+      { id: 'purple', label: '薰衣紫', dot: '#D8B4FE' },
+      { id: 'dark', label: '墨夜深色', dot: '#232730' }
+    ];
+
+    const OPACITIES = [
+      { id: 'solid', label: '实纸', alpha: 0.96 },
+      { id: 'translucent', label: '轻透', alpha: 0.84 },
+      { id: 'frosted', label: '磨砂', alpha: 0.72 }
+    ];
+
+    const SKIN_META = {
+      '01': {
+        name: '01 · 热敏小票机',
+        subtitle: 'Thermal POS Receipt',
+        metaphor: '便利店热敏出单机 + 朱砂手工印章',
+        mappings: [
+          ['外观形态', '顶部深炭黑金属出票槽 + 底边真实透明锯齿撕口'],
+          ['卷起 / 贴边', '卷起缩回出票槽仅露纸头；贴边化作 26px 窄副联条'],
+          ['完成彩蛋', '本页待办 100% 勾选时「啪」盖下朱砂红「完结 · MIAO」章'],
+          ['多页与收集', '翻页模拟撕单切联；剪贴板收集如出票口吐出新行']
+        ],
+        palettes: {
+          white:  { rgb: '250, 248, 242', ink: '#1C1B18', muted: '#6D685E', accent: '#C82829', accentInk: '#FFFFFF', line: 'rgba(28,27,24,0.16)', codeBg: 'rgba(28,27,24,0.08)' },
+          yellow: { rgb: '254, 246, 206', ink: '#29210E', muted: '#7A6840', accent: '#B45309', accentInk: '#FFFFFF', line: 'rgba(41,33,14,0.18)', codeBg: 'rgba(180,83,9,0.11)' },
+          pink:   { rgb: '254, 236, 241', ink: '#2E161E', muted: '#845061', accent: '#BE185D', accentInk: '#FFFFFF', line: 'rgba(190,24,93,0.18)', codeBg: 'rgba(190,24,93,0.10)' },
+          blue:   { rgb: '234, 244, 255', ink: '#142338', muted: '#4E6B8A', accent: '#1D4ED8', accentInk: '#FFFFFF', line: 'rgba(29,78,216,0.18)', codeBg: 'rgba(29,78,216,0.10)' },
+          green:  { rgb: '234, 249, 239', ink: '#14291E', muted: '#47725A', accent: '#15803D', accentInk: '#FFFFFF', line: 'rgba(21,128,61,0.18)', codeBg: 'rgba(21,128,61,0.10)' },
+          purple: { rgb: '245, 239, 255', ink: '#231636', muted: '#6B558C', accent: '#7E22CE', accentInk: '#FFFFFF', line: 'rgba(126,34,206,0.18)', codeBg: 'rgba(126,34,206,0.10)' },
+          dark:   { rgb: '26, 28, 34',    ink: '#F1F2F6', muted: '#9CA3AF', accent: '#F59E0B', accentInk: '#111318', line: 'rgba(255,255,255,0.16)', codeBg: 'rgba(255,255,255,0.10)' }
+        }
+      },
+      '02': {
+        name: '02 · 绝区零街头磁带',
+        subtitle: 'ZZZ Pop-Street Cassette',
+        metaphor: '新艾利都涂鸦贴纸 + VHS 录像带 J-Card',
+        mappings: [
+          ['外观形态', '2.5px 粗黑漫改硬边 + 6px 纯黑硬投影 + 顶栏斜纹警戒带'],
+          ['卷起 / 贴边', '卷起变黑黄警戒卡带脊；贴边成游戏卡带侧插条'],
+          ['完成彩蛋', '全部勾选后亮出斜贴荧光「ALL CLEAR!」街头贴纸'],
+          ['多页与计时', '多页为磁带 SIDE 01/03 翻面；倒计时呈录像机 REC 红点']
+        ],
+        palettes: {
+          white:  { rgb: '245, 245, 240', ink: '#111115', muted: '#52525B', accent: '#BEF264', accentInk: '#0E0E12', line: '#111115', codeBg: '#FEF08A' },
+          yellow: { rgb: '254, 240, 138', ink: '#111115', muted: '#574C14', accent: '#FB923C', accentInk: '#0E0E12', line: '#111115', codeBg: '#FFFFFF' },
+          pink:   { rgb: '253, 226, 236', ink: '#111115', muted: '#7A334D', accent: '#F43F5E', accentInk: '#FFFFFF', line: '#111115', codeBg: '#FDE047' },
+          blue:   { rgb: '219, 238, 255', ink: '#0E172A', muted: '#3B567D', accent: '#22D3EE', accentInk: '#0E0E12', line: '#0E172A', codeBg: '#FFFFFF' },
+          green:  { rgb: '220, 252, 231', ink: '#0E1F14', muted: '#2F6644', accent: '#4ADE80', accentInk: '#0E0E12', line: '#0E1F14', codeBg: '#FEF08A' },
+          purple: { rgb: '237, 227, 255', ink: '#181029', muted: '#5B4585', accent: '#C084FC', accentInk: '#0E0E12', line: '#181029', codeBg: '#BEF264' },
+          dark:   { rgb: '22, 23, 29',    ink: '#F8FAFC', muted: '#A1A1AA', accent: '#D9F99D', accentInk: '#0E0E12', line: '#3F3F46', codeBg: '#2E313D' }
+        }
+      },
+      '03': {
+        name: '03 · 黄铜镂空吊牌',
+        subtitle: 'Brass-Eyelet Luggage Tag',
+        metaphor: '复古航空托运吊牌 + 日本药局双线印签',
+        mappings: [
+          ['外观形态', '八角 45° 斜切卡纸 + 顶部中央真实透明镂空黄铜鸡眼孔'],
+          ['置顶交互', '未置顶圆孔透出桌面壁纸；点置顶穿入复古红绳金属扣'],
+          ['卷起 / 贴边', '卷起保留黄铜孔牌头；贴边成窄长行李存根副牌'],
+          ['完成彩蛋', '任务全清时角落落下一枚复古朱红邮戳「✓ CHECKED」']
+        ],
+        palettes: {
+          white:  { rgb: '245, 240, 230', ink: '#262019', muted: '#786752', accent: '#9E2A2B', accentInk: '#FFFFFF', line: 'rgba(120,103,82,0.42)', codeBg: 'rgba(120,103,82,0.12)' },
+          yellow: { rgb: '248, 233, 189', ink: '#2B2212', muted: '#7D6637', accent: '#A64B00', accentInk: '#FFFFFF', line: 'rgba(125,102,55,0.45)', codeBg: 'rgba(125,102,55,0.14)' },
+          pink:   { rgb: '247, 228, 231', ink: '#301A20', muted: '#855561', accent: '#A8264C', accentInk: '#FFFFFF', line: 'rgba(133,85,97,0.42)', codeBg: 'rgba(168,38,76,0.11)' },
+          blue:   { rgb: '227, 237, 246', ink: '#182534', muted: '#526B84', accent: '#1D4E89', accentInk: '#FFFFFF', line: 'rgba(82,107,132,0.42)', codeBg: 'rgba(29,78,137,0.11)' },
+          green:  { rgb: '228, 240, 231', ink: '#18291E', muted: '#4E6E58', accent: '#236B43', accentInk: '#FFFFFF', line: 'rgba(78,110,88,0.42)', codeBg: 'rgba(35,107,67,0.11)' },
+          purple: { rgb: '238, 231, 245', ink: '#261B33', muted: '#6C5A82', accent: '#68399E', accentInk: '#FFFFFF', line: 'rgba(108,90,130,0.42)', codeBg: 'rgba(104,57,158,0.11)' },
+          dark:   { rgb: '30, 32, 37',    ink: '#EFECE6', muted: '#A39C91', accent: '#D4A054', accentInk: '#1A1713', line: 'rgba(212,160,84,0.42)', codeBg: 'rgba(212,160,84,0.14)' }
+        }
+      },
+      '05': {
+        name: '05 · 复古像素系统窗',
+        subtitle: 'Poolsuite / Playdate OS',
+        metaphor: '初代 Mac 横纹窗口 + Playdate 掌机像素小黑猫',
+        mappings: [
+          ['外观形态', '2px 利落像素实框 + 45° 网点抖动阴影 + 横纹标题拖拽栏'],
+          ['喵喵灵魂', '底栏常驻极简像素小黑猫，任务全清时竖尾「=^･ω･^= ♪」'],
+          ['卷起 / 贴边', '卷起致敬经典 WindowShade 仅留横纹条；贴边呈竖排像素卡'],
+          ['交互手感', '硬朗机械像素按钮 + 反色高亮时间码，零模糊极度耐看']
+        ],
+        palettes: {
+          white:  { rgb: '255, 253, 247', ink: '#141414', muted: '#595750', accent: '#FFE66D', accentInk: '#141414', line: '#141414', codeBg: '#FFE66D' },
+          yellow: { rgb: '255, 245, 194', ink: '#1C1808', muted: '#695C24', accent: '#FF9F1C', accentInk: '#141414', line: '#1C1808', codeBg: '#FFFFFF' },
+          pink:   { rgb: '255, 232, 240', ink: '#241018', muted: '#7A4358', accent: '#FF70A6', accentInk: '#141414', line: '#241018', codeBg: '#FFFDF7' },
+          blue:   { rgb: '229, 243, 255', ink: '#0E1C2E', muted: '#426082', accent: '#70D6FF', accentInk: '#141414', line: '#0E1C2E', codeBg: '#FFFDF7' },
+          green:  { rgb: '230, 250, 236', ink: '#0E2417', muted: '#3D6B4F', accent: '#7AE582', accentInk: '#141414', line: '#0E2417', codeBg: '#FFFDF7' },
+          purple: { rgb: '241, 232, 255', ink: '#1E1130', muted: '#5F4682', accent: '#C77DFF', accentInk: '#141414', line: '#1E1130', codeBg: '#FFFDF7' },
+          dark:   { rgb: '23, 25, 30',    ink: '#F4F4F0', muted: '#9A9B9E', accent: '#FFE66D', accentInk: '#141414', line: '#F4F4F0', codeBg: '#2D313C' }
+        }
+      }
+    };
+
+    // =========================================================================
+    // Application Prototype State (Mirrors Real MiaoMemo Features)
+    // =========================================================================
+    const appState = {
+      skin: '01',
+      wallpaper: 'ide',
+      windowMode: 'normal', // normal | shaded | docked
+      dockHoverExpanded: false,
+      color: 'white',
+      opacity: 'solid',
+      isPinned: false,
+      collectorOn: false,
+      collectedCount: 0,
+      showHub: true,
+      hubQuery: '',
+      hubFilter: 'all',
+      editing: false,
+      appearanceOpen: false,
+      pagesMenuOpen: false,
+      flashLine: -1,
+      toast: null,
+      toastTimer: null,
+      undoData: null,
+      timerSec: 15 * 60,
+      timerState: 'running', // running | paused | due
+      currentPage: 0,
+      pages: [
+        {
+          title: '欢迎使用 MiaoMemo!',
+          content: `- [ ] **核对发布清单**：预览态直接勾选，看底栏进度与彩蛋\n- [x] **任务联动计时**：单击暂停/双击重置 @15m\n- 单击复制 \`Ctrl+K\` 唤出 Note Hub 总览\n- 短链胶囊 https://github.com/zklmiao/MiaoMemo`
+        },
+        {
+          title: '窗口与多页管理',
+          content: `- [ ] 试试顶部「卷起 Shade」和「贴边 26px」形态\n- [ ] 点顶栏外观色点切换 7 色主题与 3 档透度\n- [x] 页目录支持调序、拆分独立便签与 5 秒撤销`
+        },
+        {
+          title: '剪贴板连环收集',
+          content: `- [ ] 点击顶栏收集按钮进入采集模式\n- [ ] 点击上方「模拟外部 Ctrl+C 捕获」体验吐纸/追加\n- 本地原子保存 + 损坏自动备份`
+        }
+      ],
+      extraHubNotes: [
+        { id: 'n2', title: '周会纪要 · 架构评审', snippet: '确认 Tauri 2 离线包体积与签名计划', color: 'yellow', isPinned: true, isOpen: true, done: 2, total: 3, pages: 2 },
+        { id: 'n3', title: '周末采购清单', snippet: '燕麦奶、手冲滤纸、猫粮', color: 'green', isPinned: false, isOpen: false, done: 1, total: 4, pages: 1 }
+      ]
+    };
+
+    // Wall-clock 1s timer tick (preserves editor/title/input focus & cursor)
+    setInterval(() => {
+      if (appState.timerState !== 'running') return;
+      appState.timerSec = Math.max(0, appState.timerSec - 1);
+      if (appState.timerSec === 0) {
+        appState.timerState = 'due';
+        showToast('🔔 @15m 倒计时到点');
+        return;
+      }
+      const activeId = document.activeElement?.id;
+      if (appState.editing || activeId === 'noteTitleInput' || activeId === 'noteEditor') {
+        return;
+      }
+      const pills = document.querySelectorAll('#noteStageHost .inline-timer-pill');
+      if (pills.length > 0) {
+        const prefix = appState.skin === '02' ? 'REC ● ' : '● ';
+        pills.forEach((pill) => { pill.textContent = `${prefix}${fmtTimer(appState.timerSec)}`; });
+      } else {
+        renderNote();
+      }
+    }, 1000);
+
+    function fmtTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function countTasks(text) {
+      const lines = (text || '').split('\n');
+      let done = 0, total = 0;
+      for (const l of lines) {
+        if (/^\s*-\s*\[[xX]\]/.test(l)) { done++; total++; }
+        else if (/^\s*-\s*\[\s\]/.test(l)) { total++; }
+      }
+      return { done, total };
+    }
+
+    function showToast(msg, action) {
+      if (appState.toastTimer) clearTimeout(appState.toastTimer);
+      appState.toast = { msg, action: action || null };
+      appState.toastTimer = setTimeout(() => {
+        appState.toast = null;
+        if (!action) renderNote();
+        else { appState.undoData = null; renderNote(); }
+      }, action ? 5000 : 2200);
+      renderNote();
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderInline(text, pal) {
+      const tokens = [];
+      const put = (html) => `\u0000TOK${tokens.push(html) - 1}\u0000`;
+      let out = esc(text);
+      // Code chip (protected from URL/timer/bold passes)
+      out = out.replace(/`([^`]+)`/g, (_, code) =>
+        put(`<button type="button" data-copy="${code}" class="inline-code-chip font-mono-code text-[11.5px] px-1.5 py-0.2 rounded cursor-pointer transition align-baseline" style="background:${pal.codeBg};color:${pal.ink};border:1px solid ${pal.line};">${code} <span class="opacity-55 text-[10px]">⧉</span></button>`)
+      );
+      // URL pill (protected from timer/bold passes)
+      out = out.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
+        const clean = url.replace(/^https?:\/\/(www\.)?/, '');
+        const parts = clean.split('/');
+        const host = parts[0];
+        const tail = parts.slice(-1)[0] || '';
+        return put(`<a href="#" data-url="${url}" class="inline-url-pill underline underline-offset-2 text-[12.5px] font-medium cursor-pointer" style="color:${pal.accent};">${host}${tail && tail !== host ? ' › ' + tail : ''}</a>`);
+      });
+      // Timer pill
+      out = out.replace(/@15m/g, () => {
+        const isDue = appState.timerState === 'due';
+        const isPaused = appState.timerState === 'paused';
+        const label = isDue ? '🔔 到点' : (isPaused ? `⏸ ${fmtTimer(appState.timerSec)}` : fmtTimer(appState.timerSec));
+        const bg = isDue ? '#DC2626' : (appState.skin === '02' ? '#DC2626' : pal.accent);
+        const fg = isDue || appState.skin === '02' ? '#FFFFFF' : pal.accentInk;
+        const prefix = appState.skin === '02' ? 'REC ● ' : (isDue ? '' : '● ');
+        return put(`<button type="button" class="inline-timer-pill font-mono-code text-[11px] font-bold px-1.5 py-0.5 rounded-sm cursor-pointer align-baseline ${isDue ? 'anim-ring' : ''}" style="background:${bg};color:${fg};">${prefix}${label}</button>`);
+      });
+      // Bold
+      out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      return out.replace(/\u0000TOK(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+    }
+
+    function getSkinPalette() {
+      const skin = SKIN_META[appState.skin];
+      const pal = skin.palettes[appState.color] || skin.palettes.white;
+      const op = OPACITIES.find(o => o.id === appState.opacity) || OPACITIES[0];
+      return {
+        ...pal,
+        alpha: op.alpha,
+        paperRgba: `rgba(${pal.rgb}, ${op.alpha})`,
+        paperSolid: `rgb(${pal.rgb})`
+      };
+    }
+
+    // =========================================================================
+    // Render Sticky Note Across All 4 Skins
+    // =========================================================================
+    function renderNote() {
+      const host = document.getElementById('noteStageHost');
+      const pal = getSkinPalette();
+      const page = appState.pages[appState.currentPage];
+      const { done, total } = countTasks(page.content);
+      const allDone = total > 0 && done === total;
+      const isDue = appState.timerState === 'due';
+
+      // Set CSS custom props on host
+      host.style.setProperty('--skin-paper', pal.paperRgba);
+      host.style.setProperty('--skin-accent', pal.accent);
+      host.style.setProperty('--skin-ink', pal.ink);
+
+      // 1) DOCKED 26px VERTICAL EAR MODE
+      if (appState.windowMode === 'docked' && !appState.dockHoverExpanded) {
+        const earStyle = appState.skin === '02'
+          ? `border:2.5px solid #0e0e12;box-shadow:4px 4px 0 #0e0e12;border-radius:8px 0 0 8px;`
+          : appState.skin === '05'
+          ? `border:2px solid ${pal.ink};box-shadow:4px 4px 0 rgba(0,0,0,0.45);`
+          : appState.skin === '03'
+          ? `border-radius:10px 0 0 10px;border:1px solid ${pal.line};box-shadow:-4px 6px 18px rgba(0,0,0,0.35);`
+          : `border-radius:6px 0 0 6px;border-left:2px dashed ${pal.line};box-shadow:-4px 6px 18px rgba(0,0,0,0.35);`;
+
+        host.innerHTML = `
+          <div class="flex items-center justify-end w-[310px] h-[380px] pr-0">
+            <div id="dockEarEl" title="鼠标移入或点击展开便签" class="w-[30px] h-[300px] flex flex-col items-center justify-between py-3 cursor-pointer backdrop-blur-xl transition-transform hover:-translate-x-1" style="background:${pal.paperRgba};color:${pal.ink};${earStyle}">
+              <span class="w-2.5 h-2.5 rounded-full ${isDue ? 'anim-pulse' : ''}" style="background:${isDue ? '#DC2626' : pal.accent};"></span>
+              <span class="vertical-ear-text text-xs font-bold max-h-[180px] overflow-hidden text-ellipsis whitespace-nowrap">${esc(page.title || '无标题便签')}</span>
+              <div class="flex flex-col items-center gap-1 font-mono-code text-[10px] font-bold" style="color:${pal.accent};">
+                ${appState.skin === '05' ? '<span>🐱</span>' : ''}
+                ${appState.timerState === 'running' || isDue ? '<span>⏳</span>' : ''}
+                ${total > 0 ? `<span>${done}/${total}</span>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('dockEarEl').addEventListener('click', () => {
+          appState.windowMode = 'normal';
+          renderAll();
+        });
+        return;
+      }
+
+      // 2) SHADED (ROLL-UP) MODE
+      if (appState.windowMode === 'shaded') {
+        host.innerHTML = renderShadedShell(pal, page, done, total);
+        bindNoteEvents();
+        return;
+      }
+
+      // 3) NORMAL EXPANDED MODE (Full Feature Layout Per Skin)
+      const bodyHtml = appState.editing
+        ? `<textarea id="noteEditor" class="w-full flex-1 min-h-0 resize-none outline-none bg-transparent text-[13px] leading-relaxed font-sans thin-scroll" style="color:${pal.ink};">${esc(page.content)}</textarea>`
+        : `<div id="notePreview" class="w-full flex-1 min-h-0 overflow-y-auto text-[13px] leading-relaxed space-y-1.5 thin-scroll cursor-text select-text">${renderPreviewLines(page.content, pal)}</div>`;
+
+      // Live Banner (Timer Due > Clipboard Collector)
+      let liveBannerHtml = '';
+      if (isDue) {
+        liveBannerHtml = `
+          <div class="flex items-center justify-between px-3 py-1 text-[11px] font-bold shrink-0" style="background:#DC2626;color:#FFFFFF;">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-white anim-pulse"></span>@15m 倒计时已到点</span>
+            <button id="bannerActionBtn" class="px-2 py-0.5 rounded bg-white/20 hover:bg-white/30">知道了</button>
+          </div>
+        `;
+      } else if (appState.collectorOn) {
+        liveBannerHtml = `
+          <div class="flex items-center justify-between px-3 py-1 text-[11px] font-bold shrink-0" style="background:${pal.accent};color:${pal.accentInk};">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-current anim-pulse"></span>剪贴板收集中 · 已捕获 ${appState.collectedCount} 条</span>
+            <button id="bannerActionBtn" class="px-2 py-0.5 rounded bg-black/15 hover:bg-black/25">停止</button>
+          </div>
+        `;
+      }
+
+      // Appearance Popover (7 colors + 3 opacities)
+      const appearanceHtml = appState.appearanceOpen ? `
+        <div id="appearancePopover" class="absolute top-9 left-2 z-40 w-52 rounded-lg p-2.5 shadow-2xl border space-y-2 backdrop-blur-xl" style="background:${appState.color === 'dark' ? 'rgba(26,29,36,0.97)' : 'rgba(255,255,255,0.97)'};border-color:${pal.line};color:${pal.ink};">
+          <div class="text-[10px] font-bold opacity-60">7 套主题色</div>
+          <div class="flex items-center justify-between gap-1">
+            ${COLOR_KEYS.map(c => `
+              <button data-set-color="${c.id}" title="${c.label}" class="w-5 h-5 rounded-full border transition hover:scale-110 ${appState.color === c.id ? 'ring-2 ring-offset-1 ring-sky-500' : ''}" style="background:${c.dot};border-color:rgba(0,0,0,0.28);"></button>
+            `).join('')}
+          </div>
+          <div class="text-[10px] font-bold opacity-60 pt-0.5">3 档纸面透度</div>
+          <div class="grid grid-cols-3 gap-1 p-0.5 rounded bg-black/10">
+            ${OPACITIES.map(o => `
+              <button data-set-opacity="${o.id}" class="py-1 rounded text-[11px] font-semibold transition ${appState.opacity === o.id ? 'bg-white text-black shadow-sm' : 'opacity-70'}">${o.label}</button>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      // Pages Directory Popover (Reorder + Detach)
+      const pagesMenuHtml = appState.pagesMenuOpen ? `
+        <div id="pagesPopover" class="absolute bottom-9 left-2 z-40 w-56 rounded-lg p-2 shadow-2xl border space-y-1 backdrop-blur-xl" style="background:${appState.color === 'dark' ? 'rgba(26,29,36,0.98)' : 'rgba(255,255,255,0.98)'};border-color:${pal.line};color:${pal.ink};">
+          <div class="flex items-center justify-between text-[10px] font-bold opacity-60 px-1 pb-1 border-b" style="border-color:${pal.line};">
+            <span>页目录 · 排序 / 拆页</span>
+            <span class="font-mono-code">Alt+↑↓</span>
+          </div>
+          ${appState.pages.map((p, idx) => `
+            <div class="flex items-center justify-between gap-1 px-1.5 py-1 rounded text-xs ${idx === appState.currentPage ? 'font-bold' : 'opacity-80'}" style="${idx === appState.currentPage ? `background:${pal.codeBg};` : ''}">
+              <button data-jump-page="${idx}" class="flex-1 text-left truncate">${idx + 1}. ${esc(p.title || '无标题')}</button>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button data-move-up="${idx}" title="上移" class="px-1 hover:opacity-100 opacity-65" ${idx === 0 ? 'disabled style="opacity:0.2"' : ''}>↑</button>
+                <button data-move-down="${idx}" title="下移" class="px-1 hover:opacity-100 opacity-65" ${idx === appState.pages.length - 1 ? 'disabled style="opacity:0.2"' : ''}>↓</button>
+                ${appState.pages.length > 1 ? `<button data-detach-page="${idx}" title="拆分为独立便签" class="px-1 hover:opacity-100 opacity-75">↗</button>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      // Toast (including 5s Undo)
+      const toastHtml = appState.toast ? `
+        <div class="absolute bottom-9 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap" style="background:#14151a;color:#fff;border:1px solid rgba(255,255,255,0.16);">
+          <span>${esc(appState.toast.msg)}</span>
+          ${appState.toast.action ? `<button id="toastUndoBtn" class="px-1.5 py-0.5 rounded bg-amber-400 text-black font-bold">${appState.toast.action}</button>` : ''}
+        </div>
+      ` : '';
+
+      // Celebration badge when all tasks done
+      let celebrationHtml = '';
+      if (allDone && !appState.editing) {
+        if (appState.skin === '01') {
+          celebrationHtml = `<div class="anim-stamp distressed-stamp absolute right-3 bottom-10 px-2.5 py-0.5 rounded-sm font-black text-xs tracking-widest pointer-events-none" style="border:2.5px double #C82829;color:#C82829;">完结 · MIAO</div>`;
+        } else if (appState.skin === '02') {
+          celebrationHtml = `<div class="anim-stamp absolute right-3 bottom-10 px-2.5 py-0.5 rounded font-black text-xs pointer-events-none border-2 border-black shadow-[2px_2px_0_#000]" style="background:#BEF264;color:#0E0E12;">★ ALL CLEAR!</div>`;
+        } else if (appState.skin === '03') {
+          celebrationHtml = `<div class="anim-stamp absolute right-4 bottom-10 px-2.5 py-0.5 rounded-full font-mono-code font-bold text-[11px] tracking-wider pointer-events-none shadow-sm" style="border:2px solid #9E2A2B;color:#9E2A2B;background:rgba(255,248,232,0.75);">✓ CHECKED</div>`;
+        }
+      }
+
+      // Skin-specific Shell Composition
+      if (appState.skin === '01') {
+        host.innerHTML = `
+          <div id="noteCardRoot" class="w-[314px] relative">
+            <div class="skin-01-slot h-5 rounded-full px-3 flex items-center justify-between gap-2 -mb-2.5 relative z-20">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isDue ? 'bg-red-500 anim-pulse' : 'bg-emerald-400'}"></span>
+              <div class="flex-1 h-1.5 bg-black rounded-full shadow-inner"></div>
+              <span class="text-[8px] font-mono-code text-zinc-400 tracking-wider shrink-0">POS</span>
+            </div>
+            <div class="skin-01-paper relative flex flex-col h-[374px] backdrop-blur-xl" style="background:${pal.paperRgba};color:${pal.ink};">
+              <div class="paper-grain-overlay absolute inset-0 pointer-events-none"></div>
+              ${appearanceHtml}${pagesMenuHtml}${toastHtml}${celebrationHtml}
+              <!-- Header -->
+              <header id="noteHeader" class="h-9 shrink-0 px-3.5 pt-2.5 flex items-center justify-between border-b border-dashed font-mono-code text-[11px] relative z-10" style="border-color:${pal.line};">
+                <button id="appearanceBtn" class="flex items-center gap-1.5 hover:opacity-80">
+                  <span class="w-2.5 h-2.5 rounded-full border border-black/25" style="background:${pal.accent};"></span>
+                  <span style="color:${pal.muted};">NO.0${appState.currentPage + 1} · ${OPACITIES.find(o=>o.id===appState.opacity).label}</span>
+                </button>
+                <div class="flex items-center gap-1">
+                  <button id="collectorBtn" title="剪贴板连环收集" class="px-1.5 py-0.5 rounded ${appState.collectorOn ? 'font-bold' : 'opacity-65 hover:opacity-100'}" style="${appState.collectorOn ? `background:${pal.accent};color:${pal.accentInk};` : ''}">📋</button>
+                  <button id="dockBtn" title="贴边 26px" class="px-1 py-0.5 rounded opacity-65 hover:opacity-100">⇥</button>
+                  <button id="pinBtn" title="置顶" class="px-1.5 py-0.5 rounded text-[10px] font-bold" style="${appState.isPinned ? `background:${pal.accent};color:${pal.accentInk};` : `background:${pal.codeBg};color:${pal.muted};`}">${appState.isPinned ? 'PINNED' : 'PIN'}</button>
+                  <button id="shadeBtn" title="双击顶栏或点此卷起" class="px-1 py-0.5 opacity-60 hover:opacity-100">▴</button>
+                </div>
+              </header>
+              ${liveBannerHtml}
+              <!-- Body -->
+              <main class="flex-1 min-h-0 flex flex-col px-3.5 py-2.5 gap-1.5 relative z-10">
+                <input id="noteTitleInput" value="${esc(page.title)}" class="w-full bg-transparent outline-none font-bold text-[15px] tracking-tight shrink-0" style="color:${pal.ink};" placeholder="单据标题…" />
+                ${bodyHtml}
+              </main>
+              <!-- Footer -->
+              <footer class="receipt-perf-line h-8 shrink-0 px-3.5 flex items-center justify-between font-mono-code text-[11px] relative z-10" style="color:${pal.muted};">
+                <div class="flex items-center gap-1">
+                  <button id="prevPageBtn" class="px-1 hover:opacity-100 opacity-75">‹</button>
+                  <button id="pageMenuBtn" class="px-1.5 py-0.5 rounded font-bold hover:opacity-100" style="background:${pal.codeBg};color:${pal.ink};">${appState.currentPage + 1}/${appState.pages.length} ▾</button>
+                  <button id="nextPageBtn" class="px-1 hover:opacity-100 opacity-75">›</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold" style="color:${allDone ? pal.accent : pal.muted};">QTY ${done}/${total}</span>
+                  <button id="addPageBtn" title="新建页" class="px-1 font-bold hover:opacity-100">+</button>
+                  <button id="delPageBtn" title="删除页(5s可撤销)" class="px-1 hover:text-red-600">🗑</button>
+                </div>
+              </footer>
+            </div>
+            <div class="skin-01-sawtooth"></div>
+          </div>
+        `;
+      } else if (appState.skin === '02') {
+        host.innerHTML = `
+          <div id="noteCardRoot" class="skin-02-shell w-[316px] h-[386px] flex flex-col overflow-hidden relative backdrop-blur-xl" style="background:#141418;color:${pal.ink};">
+            ${appearanceHtml}${pagesMenuHtml}${toastHtml}${celebrationHtml}
+            <div class="skin-02-hazard h-2 w-full shrink-0 border-b-2 border-[#0e0e12]"></div>
+            <header id="noteHeader" class="h-9 shrink-0 px-3 flex items-center justify-between bg-[#141418] text-white border-b-2 border-[#0e0e12]">
+              <button id="appearanceBtn" class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full border border-black" style="background:${pal.accent};"></span>
+                <span class="font-mono-code font-black text-[11px] tracking-wider" style="color:${pal.accent};">SIDE 0${appState.currentPage + 1}/0${appState.pages.length}</span>
+              </button>
+              <div class="flex items-center gap-1">
+                <button id="collectorBtn" title="剪贴板连环收集" class="skin-02-btn px-1.5 py-0.5 rounded text-[11px] border border-black ${appState.collectorOn ? 'bg-pink-500 text-white' : 'bg-zinc-800 text-zinc-200'}">📋</button>
+                <button id="dockBtn" title="贴边 26px" class="skin-02-btn px-1.5 py-0.5 rounded text-[11px] bg-zinc-800 text-zinc-200 border border-black">⇥</button>
+                <button id="pinBtn" title="置顶" class="skin-02-btn px-1.5 py-0.5 rounded text-[10px] font-black border border-black ${appState.isPinned ? 'bg-pink-500 text-white rotate-2' : 'bg-zinc-700 text-zinc-200'}">${appState.isPinned ? '★ PIN!' : 'PIN'}</button>
+                <button id="shadeBtn" title="卷起" class="skin-02-btn w-5 h-5 rounded bg-orange-500 text-black font-black text-xs flex items-center justify-center border border-black">▴</button>
+              </div>
+            </header>
+            ${liveBannerHtml}
+            <main class="flex-1 min-h-0 flex flex-col px-3.5 py-2.5 gap-2" style="background:${pal.paperRgba};">
+              <input id="noteTitleInput" value="${esc(page.title)}" class="w-full bg-transparent outline-none font-black text-[15.5px] tracking-tight shrink-0" style="color:${pal.ink};" placeholder="磁带标题…" />
+              ${bodyHtml}
+            </main>
+            <footer class="h-9 shrink-0 px-3 flex items-center justify-between border-t-2 border-[#0e0e12] text-[11px] font-black" style="background:${pal.paperRgba};">
+              <div class="flex items-center gap-1">
+                <button id="prevPageBtn" class="skin-02-btn px-1.5 py-0.5 border border-[#0e0e12] rounded bg-white text-black">◀</button>
+                <button id="pageMenuBtn" class="skin-02-btn px-2 py-0.5 border border-[#0e0e12] rounded font-mono-code" style="background:${pal.accent};color:${pal.accentInk};">TAPE ${appState.currentPage + 1}/${appState.pages.length} ▾</button>
+                <button id="nextPageBtn" class="skin-02-btn px-1.5 py-0.5 border border-[#0e0e12] rounded bg-white text-black">▶</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-[#0e0e12] font-mono-code text-[10px]" style="color:${pal.accent};">${done}/${total}</span>
+                <button id="addPageBtn" class="skin-02-btn w-5 h-5 rounded bg-cyan-300 text-black border border-[#0e0e12] flex items-center justify-center">+</button>
+                <button id="delPageBtn" class="skin-02-btn w-5 h-5 rounded bg-white text-black border border-[#0e0e12] flex items-center justify-center">🗑</button>
+              </div>
+            </footer>
+          </div>
+        `;
+      } else if (appState.skin === '03') {
+        host.innerHTML = `
+          <div id="noteCardRoot" class="w-[314px] relative drop-shadow-[0_18px_28px_rgba(0,0,0,0.42)]">
+            <!-- Machined Satin-Brass Eyelet Over Transparent Hole -->
+            <button id="pinBtn" title="点击黄铜孔穿绳置顶" class="skin-03-eyelet absolute left-1/2 -translate-x-1/2 top-[2px] z-30 cursor-pointer flex items-center justify-center"></button>
+            ${appState.isPinned ? '<span class="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-[10px] w-2.5 h-5 rounded-full z-40 shadow-md" style="background:linear-gradient(90deg,#6e1416,#b91c1c,#5c1012);border:1px solid #3f090a;"></span>' : ''}
+            ${appearanceHtml}${pagesMenuHtml}${toastHtml}
+            <div class="skin-03-tag h-[392px] pt-[26px] pb-2 px-2 flex flex-col backdrop-blur-xl relative" style="background:${pal.paperRgba};color:${pal.ink};">
+              <div class="paper-grain-overlay absolute inset-0 pointer-events-none opacity-65"></div>
+              ${celebrationHtml}
+              <div class="skin-03-frame flex-1 min-h-0 flex flex-col overflow-hidden relative z-10">
+                <header id="noteHeader" class="skin-03-header-strip h-7 shrink-0 px-2.5 flex items-center justify-between font-mono-code text-[10.5px]" style="color:${pal.ink};">
+                  <button id="appearanceBtn" class="flex items-center gap-1.5 hover:opacity-85">
+                    <span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background:${pal.accent};"></span>
+                    <span class="font-semibold">TAG 0${appState.currentPage + 1}/0${appState.pages.length} · ${OPACITIES.find(o=>o.id===appState.opacity).label}</span>
+                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <button id="collectorBtn" title="剪贴板收集" class="${appState.collectorOn ? 'font-bold underline' : 'opacity-75 hover:opacity-100'}" style="${appState.collectorOn ? `color:${pal.accent};` : ''}">📋</button>
+                    <button id="dockBtn" title="贴边 26px" class="opacity-75 hover:opacity-100">⇥</button>
+                    <button id="shadeBtn" title="卷起" class="opacity-75 hover:opacity-100">▴</button>
+                  </div>
+                </header>
+                <div class="skin-03-brass-hairline shrink-0 w-full"></div>
+                ${liveBannerHtml}
+                <main class="flex-1 min-h-0 flex flex-col px-3 py-2 gap-1.5">
+                  <input id="noteTitleInput" value="${esc(page.title)}" class="w-full bg-transparent outline-none font-bold text-[15px] tracking-wide shrink-0" style="color:${pal.ink};" placeholder="吊牌标题…" />
+                  ${bodyHtml}
+                </main>
+                <footer class="h-7 shrink-0 px-2.5 flex items-center justify-between border-t font-mono-code text-[10.5px]" style="border-color:rgba(154,114,58,0.38);color:${pal.muted};">
+                  <div class="flex items-center gap-1">
+                    <button id="prevPageBtn" class="px-1">‹</button>
+                    <button id="pageMenuBtn" class="font-bold hover:underline" style="color:${pal.accent};">STUB ${appState.currentPage + 1}/${appState.pages.length} ▾</button>
+                    <button id="nextPageBtn" class="px-1">›</button>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span>${done}/${total}</span>
+                    <button id="addPageBtn" class="font-bold px-1">+</button>
+                    <button id="delPageBtn" class="px-1">🗑</button>
+                  </div>
+                </footer>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        // Skin 05: Poolsuite / Playdate Neo-Retro OS
+        const catFace = isDue ? '=^ÒωÓ^= !' : (allDone ? '=^･ω･^= ♪' : '=^..^= zzz');
+        host.innerHTML = `
+          <div id="noteCardRoot" class="w-[312px] relative">
+            <div class="skin-05-dither"></div>
+            <div class="skin-05-shell relative z-10 h-[384px] flex flex-col backdrop-blur-xl" style="background:${pal.paperRgba};color:${pal.ink};">
+              ${appearanceHtml}${pagesMenuHtml}${toastHtml}
+              <!-- Classic Mac Pinstripe Title Bar -->
+              <header id="noteHeader" class="h-8 shrink-0 px-2 flex items-center justify-between gap-2 border-b-2 skin-05-pinstripe" style="border-color:${pal.ink};">
+                <div class="flex items-center gap-1 px-1" style="background:${pal.paperSolid};">
+                  <button id="pinBtn" title="置顶" class="w-4 h-4 border-2 flex items-center justify-center text-[9px] font-bold" style="border-color:${pal.ink};background:${appState.isPinned ? pal.ink : pal.paperSolid};color:${appState.isPinned ? pal.paperSolid : pal.ink};">${appState.isPinned ? '■' : ''}</button>
+                  <button id="appearanceBtn" title="外观设置" class="w-4 h-4 border-2 rounded-full" style="border-color:${pal.ink};background:${pal.accent};"></button>
+                </div>
+                <span class="px-2 font-mono-code text-[11px] font-bold truncate" style="background:${pal.paperSolid};">MiaoMemo ${appState.currentPage + 1}/${appState.pages.length}</span>
+                <div class="flex items-center gap-1 px-1" style="background:${pal.paperSolid};">
+                  <button id="collectorBtn" title="剪贴板收集" class="w-4 h-4 border-2 flex items-center justify-center text-[9px]" style="border-color:${pal.ink};background:${appState.collectorOn ? pal.accent : pal.paperSolid};">📋</button>
+                  <button id="dockBtn" title="贴边 26px" class="w-4 h-4 border-2 flex items-center justify-center text-[10px] font-bold" style="border-color:${pal.ink};">⇥</button>
+                  <button id="shadeBtn" title="WindowShade 卷起" class="w-4 h-4 border-2 flex items-center justify-center text-[10px] font-bold" style="border-color:${pal.ink};">═</button>
+                </div>
+              </header>
+              ${liveBannerHtml}
+              <main class="flex-1 min-h-0 flex flex-col px-3.5 py-2.5 gap-1.5">
+                <input id="noteTitleInput" value="${esc(page.title)}" class="w-full bg-transparent outline-none font-bold text-[15px] shrink-0" style="color:${pal.ink};" placeholder="便签标题…" />
+                ${bodyHtml}
+              </main>
+              <footer class="h-8 shrink-0 px-2.5 flex items-center justify-between border-t-2 font-mono-code text-[11px]" style="border-color:${pal.ink};">
+                <span class="font-bold" title="像素小黑猫状态">${catFace} ${done}/${total}</span>
+                <div class="flex items-center gap-1">
+                  <button id="prevPageBtn" class="px-1.5 border border-current font-bold">‹</button>
+                  <button id="pageMenuBtn" class="px-1.5 border border-current font-bold" style="background:${pal.accent};color:${pal.accentInk};">P.${appState.currentPage + 1} ▾</button>
+                  <button id="nextPageBtn" class="px-1.5 border border-current font-bold">›</button>
+                  <button id="addPageBtn" class="px-1.5 border border-current font-bold">+</button>
+                  <button id="delPageBtn" class="px-1 border border-current">🗑</button>
+                </div>
+              </footer>
+            </div>
+          </div>
+        `;
+      }
+
+      bindNoteEvents();
+    }
+
+    function renderShadedShell(pal, page, done, total) {
+      const badge = total > 0 ? `<span class="font-mono-code text-[10px] px-1.5 py-0.5 rounded font-bold" style="background:${pal.codeBg};color:${pal.ink};">${done}/${total}</span>` : '';
+      if (appState.skin === '01') {
+        return `
+          <div id="noteCardRoot" class="w-[314px]">
+            <div class="skin-01-slot h-4 rounded-full px-3 flex items-center justify-center -mb-2 relative z-20"><div class="w-full h-1.5 bg-black rounded-full"></div></div>
+            <div id="noteHeader" class="h-10 px-3.5 pt-1.5 flex items-center justify-between cursor-pointer backdrop-blur-xl" style="background:${pal.paperRgba};color:${pal.ink};">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${pal.accent};"></span>
+                <span class="font-bold text-xs truncate">${esc(page.title)}</span>${badge}
+              </div>
+              <button id="shadeBtn" class="font-mono-code text-xs px-1.5 py-0.5 rounded" style="background:${pal.codeBg};">▾ 展开</button>
+            </div>
+            <div class="skin-01-sawtooth"></div>
+          </div>
+        `;
+      }
+      if (appState.skin === '02') {
+        return `
+          <div id="noteCardRoot" class="skin-02-shell w-[316px] overflow-hidden">
+            <div class="skin-02-hazard h-1.5 border-b-2 border-[#0e0e12]"></div>
+            <div id="noteHeader" class="h-9 px-3 flex items-center justify-between bg-[#141418] text-white cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono-code text-[10px] font-black px-1 rounded" style="background:${pal.accent};color:${pal.accentInk};">SHADED</span>
+                <span class="font-bold text-xs truncate">${esc(page.title)}</span>
+              </div>
+              <button id="shadeBtn" class="px-2 py-0.5 rounded text-[11px] font-black bg-orange-500 text-black border border-black">▾</button>
+            </div>
+          </div>
+        `;
+      }
+      if (appState.skin === '03') {
+        return `
+          <div id="noteCardRoot" class="w-[310px] relative drop-shadow-xl">
+            <button id="pinBtn" class="skin-03-eyelet absolute left-1/2 -translate-x-1/2 top-[3px] z-30" style="width:18px;height:18px;border-width:3px;"></button>
+            <div id="noteHeader" class="skin-03-tag-shaded h-12 pt-5 px-4 flex items-center justify-between cursor-pointer backdrop-blur-xl" style="background:${pal.paperRgba};color:${pal.ink};">
+              <span class="font-bold text-xs truncate">${esc(page.title)} ${total ? `(${done}/${total})` : ''}</span>
+              <button id="shadeBtn" class="font-mono-code text-[11px] font-bold" style="color:${pal.accent};">▾ 展开</button>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div id="noteCardRoot" class="w-[312px] relative">
+          <div class="skin-05-dither"></div>
+          <div id="noteHeader" class="skin-05-shell relative z-10 h-9 px-2 flex items-center justify-between skin-05-pinstripe cursor-pointer" style="background:${pal.paperRgba};color:${pal.ink};">
+            <span class="px-2 font-mono-code text-xs font-bold truncate" style="background:${pal.paperSolid};">=^..^= ${esc(page.title)} (${done}/${total})</span>
+            <button id="shadeBtn" class="px-1.5 border-2 font-mono-code text-[11px] font-bold" style="background:${pal.accent};border-color:${pal.ink};color:${pal.accentInk};">▾</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPreviewLines(content, pal) {
+      const lines = (content || '').split('\n');
+      return lines.map((line, idx) => {
+        const flash = idx === appState.flashLine ? 'anim-flash rounded px-1 -mx-1' : '';
+        const chk = line.match(/^(\s*-\s*)\[([ xX])\]\s*(.*)$/);
+        if (chk) {
+          const checked = chk[2].toLowerCase() === 'x';
+          let boxHtml = '';
+          if (appState.skin === '01') {
+            boxHtml = `<span data-chk="${idx}" class="font-mono-code text-xs font-bold shrink-0 cursor-pointer mt-0.5" style="color:${checked ? pal.muted : pal.ink};">[${checked ? '×' : '&nbsp;'}]</span>`;
+          } else if (appState.skin === '02') {
+            boxHtml = `<span data-chk="${idx}" class="w-4 h-4 rounded-sm border-2 border-[#0e0e12] shrink-0 flex items-center justify-center text-[11px] font-black cursor-pointer mt-0.5" style="background:${checked ? pal.accent : '#fff'};color:#0e0e12;">${checked ? '✓' : ''}</span>`;
+          } else if (appState.skin === '03') {
+            boxHtml = `<span data-chk="${idx}" class="w-4 h-4 border shrink-0 flex items-center justify-center text-[11px] font-bold cursor-pointer mt-0.5" style="border-color:${checked ? pal.accent : pal.line};background:${checked ? pal.accent : 'transparent'};color:${pal.accentInk};">${checked ? '✓' : ''}</span>`;
+          } else {
+            boxHtml = `<span data-chk="${idx}" class="w-4 h-4 border-2 shrink-0 flex items-center justify-center font-mono-code text-[11px] font-bold cursor-pointer mt-0.5" style="border-color:${pal.ink};background:${checked ? pal.ink : 'transparent'};color:${checked ? pal.paperSolid : pal.ink};">${checked ? '✓' : ''}</span>`;
+          }
+          return `
+            <div class="flex items-start gap-2 ${flash}" data-line="${idx}">
+              ${boxHtml}
+              <span class="flex-1 break-words ${checked ? 'line-through opacity-50' : ''}">${renderInline(chk[3], pal)}</span>
+            </div>
+          `;
+        }
+        const ul = line.match(/^\s*-\s+(.*)$/);
+        if (ul) {
+          return `<div class="flex items-start gap-2 ${flash}" data-line="${idx}"><span class="mt-2 w-1.5 h-1.5 rounded-full shrink-0" style="background:${pal.muted};"></span><span class="flex-1 break-words">${renderInline(ul[1], pal)}</span></div>`;
+        }
+        return `<div class="${flash} break-words" data-line="${idx}">${renderInline(line, pal) || '&nbsp;'}</div>`;
+      }).join('');
+    }
+
+    function bindNoteEvents() {
+      const root = document.getElementById('noteCardRoot');
+      if (!root) return;
+
+      // Right-click custom context menu
+      root.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openContextMenu(e.clientX, e.clientY);
+      });
+
+      const byId = (id) => document.getElementById(id);
+      if (byId('appearanceBtn')) {
+        byId('appearanceBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          appState.appearanceOpen = !appState.appearanceOpen;
+          appState.pagesMenuOpen = false;
+          renderNote();
+        });
+      }
+      if (byId('pinBtn')) {
+        byId('pinBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          appState.isPinned = !appState.isPinned;
+          showToast(appState.isPinned ? '已始终置顶' : '已取消置顶');
+          renderHub();
+        });
+      }
+      if (byId('dockBtn')) {
+        byId('dockBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          appState.windowMode = 'docked';
+          renderAll();
+        });
+      }
+      if (byId('shadeBtn')) {
+        byId('shadeBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          appState.windowMode = appState.windowMode === 'shaded' ? 'normal' : 'shaded';
+          renderAll();
+        });
+      }
+      if (byId('noteHeader')) {
+        byId('noteHeader').addEventListener('dblclick', (e) => {
+          if (e.target.closest('button')) return;
+          appState.windowMode = appState.windowMode === 'shaded' ? 'normal' : 'shaded';
+          renderAll();
+        });
+      }
+      if (byId('collectorBtn')) {
+        byId('collectorBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          appState.collectorOn = !appState.collectorOn;
+          showToast(appState.collectorOn ? '已开启剪贴板连环收集' : '已停止剪贴板收集');
+        });
+      }
+      if (byId('bannerActionBtn')) {
+        byId('bannerActionBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (appState.timerState === 'due') {
+            appState.timerState = 'paused';
+            appState.timerSec = 15 * 60;
+            showToast('已确认倒计时提醒并重置');
+          } else {
+            appState.collectorOn = false;
+            showToast('已停止剪贴板收集');
+          }
+        });
+      }
+
+      // Title editing + Esc
+      const titleInput = byId('noteTitleInput');
+      if (titleInput) {
+        titleInput.addEventListener('input', () => {
+          appState.pages[appState.currentPage].title = titleInput.value;
+          renderHub();
+        });
+        titleInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            titleInput.blur();
+            appState.editing = false;
+            renderNote();
+          }
+        });
+      }
+
+      // Editor vs Preview
+      const editor = byId('noteEditor');
+      if (editor) {
+        editor.focus();
+        editor.addEventListener('input', () => {
+          appState.pages[appState.currentPage].content = editor.value;
+          renderHub();
+        });
+        editor.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            appState.editing = false;
+            renderNote();
+          }
+        });
+      }
+      const preview = byId('notePreview');
+      if (preview) {
+        preview.addEventListener('click', (e) => {
+          const chk = e.target.closest('[data-chk]');
+          if (chk) {
+            e.stopPropagation();
+            const lineIdx = Number(chk.dataset.chk);
+            const lines = appState.pages[appState.currentPage].content.split('\n');
+            if (lines[lineIdx]) {
+              lines[lineIdx] = /\[[xX]\]/.test(lines[lineIdx])
+                ? lines[lineIdx].replace(/\[[xX]\]/, '[ ]')
+                : lines[lineIdx].replace(/\[\s\]/, '[x]');
+              appState.pages[appState.currentPage].content = lines.join('\n');
+              renderAll();
+            }
+            return;
+          }
+          const codeChip = e.target.closest('.inline-code-chip');
+          if (codeChip) {
+            e.stopPropagation();
+            showToast(`已复制：${codeChip.dataset.copy}`);
+            return;
+          }
+          const urlPill = e.target.closest('.inline-url-pill');
+          if (urlPill) {
+            e.preventDefault();
+            e.stopPropagation();
+            showToast(`安全打开：${urlPill.dataset.url}`);
+            return;
+          }
+          const timerPill = e.target.closest('.inline-timer-pill');
+          if (timerPill) {
+            e.stopPropagation();
+            if (appState.timerState === 'due') {
+              appState.timerState = 'paused';
+              appState.timerSec = 15 * 60;
+              showToast('已确认并重置 @15m');
+            } else {
+              appState.timerState = appState.timerState === 'running' ? 'paused' : 'running';
+              renderNote();
+            }
+            return;
+          }
+          if ((window.getSelection()?.toString().trim().length || 0) > 0) return;
+          appState.editing = true;
+          renderNote();
+        });
+        preview.addEventListener('dblclick', (e) => {
+          const timerPill = e.target.closest('.inline-timer-pill');
+          if (timerPill) {
+            e.stopPropagation();
+            appState.timerState = 'paused';
+            appState.timerSec = 15 * 60;
+            showToast('已重置 @15m');
+          }
+        });
+      }
+
+      // Appearance popover buttons
+      root.querySelectorAll('[data-set-color]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          appState.color = btn.dataset.setColor;
+          renderAll();
+        });
+      });
+      root.querySelectorAll('[data-set-opacity]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          appState.opacity = btn.dataset.setOpacity;
+          renderAll();
+        });
+      });
+
+      // Pagination & Page Directory
+      if (byId('prevPageBtn')) {
+        byId('prevPageBtn').addEventListener('click', () => {
+          appState.currentPage = (appState.currentPage - 1 + appState.pages.length) % appState.pages.length;
+          appState.editing = false;
+          renderAll();
+        });
+      }
+      if (byId('nextPageBtn')) {
+        byId('nextPageBtn').addEventListener('click', () => {
+          appState.currentPage = (appState.currentPage + 1) % appState.pages.length;
+          appState.editing = false;
+          renderAll();
+        });
+      }
+      if (byId('pageMenuBtn')) {
+        byId('pageMenuBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          appState.pagesMenuOpen = !appState.pagesMenuOpen;
+          appState.appearanceOpen = false;
+          renderNote();
+        });
+      }
+      if (byId('addPageBtn')) {
+        byId('addPageBtn').addEventListener('click', () => {
+          appState.pages.splice(appState.currentPage + 1, 0, { title: `新页面 ${appState.pages.length + 1}`, content: '- [ ] 记下新想法' });
+          appState.currentPage += 1;
+          appState.editing = false;
+          renderAll();
+        });
+      }
+      if (byId('delPageBtn')) {
+        byId('delPageBtn').addEventListener('click', () => {
+          if (appState.pages.length <= 1) {
+            showToast('仅剩 1 页，无法删除');
+            return;
+          }
+          const idx = appState.currentPage;
+          const [removed] = appState.pages.splice(idx, 1);
+          appState.undoData = { page: removed, idx };
+          appState.currentPage = Math.min(idx, appState.pages.length - 1);
+          showToast(`已删除第 ${idx + 1} 页`, '撤销');
+          renderHub();
+        });
+      }
+      if (byId('toastUndoBtn')) {
+        byId('toastUndoBtn').addEventListener('click', () => {
+          if (!appState.undoData) return;
+          if (appState.toastTimer) {
+            clearTimeout(appState.toastTimer);
+            appState.toastTimer = null;
+          }
+          appState.pages.splice(appState.undoData.idx, 0, appState.undoData.page);
+          appState.currentPage = appState.undoData.idx;
+          appState.undoData = null;
+          appState.toast = null;
+          renderAll();
+        });
+      }
+      root.querySelectorAll('[data-jump-page]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.currentPage = Number(btn.dataset.jumpPage);
+          appState.pagesMenuOpen = false;
+          appState.editing = false;
+          renderAll();
+        });
+      });
+      root.querySelectorAll('[data-move-up]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(btn.dataset.moveUp);
+          if (i <= 0) return;
+          [appState.pages[i - 1], appState.pages[i]] = [appState.pages[i], appState.pages[i - 1]];
+          if (appState.currentPage === i) appState.currentPage = i - 1;
+          else if (appState.currentPage === i - 1) appState.currentPage = i;
+          renderAll();
+        });
+      });
+      root.querySelectorAll('[data-move-down]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(btn.dataset.moveDown);
+          if (i >= appState.pages.length - 1) return;
+          [appState.pages[i + 1], appState.pages[i]] = [appState.pages[i], appState.pages[i + 1]];
+          if (appState.currentPage === i) appState.currentPage = i + 1;
+          else if (appState.currentPage === i + 1) appState.currentPage = i;
+          renderAll();
+        });
+      });
+      root.querySelectorAll('[data-detach-page]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(btn.dataset.detachPage);
+          if (appState.pages.length <= 1) return;
+          const [detached] = appState.pages.splice(i, 1);
+          appState.currentPage = Math.min(appState.currentPage, appState.pages.length - 1);
+          appState.extraHubNotes.unshift({
+            id: 'det-' + Date.now(),
+            title: detached.title || '拆分出的便签',
+            snippet: detached.content.split('\n')[0] || '',
+            color: appState.color,
+            isPinned: false,
+            isOpen: true,
+            ...countTasks(detached.content),
+            pages: 1
+          });
+          appState.pagesMenuOpen = false;
+          showToast('已拆分为独立便签（见右侧 Note Hub）');
+          renderHub();
+        });
+      });
+    }
+
+    // =========================================================================
+    // Synchronized Note Hub Preview (Matches Active Skin Aesthetic!)
+    // =========================================================================
+    function renderHub() {
+      const prevInp = document.getElementById('hubSearchInput');
+      const hadHubFocus = document.activeElement === prevInp;
+      const selStart = hadHubFocus && typeof prevInp.selectionStart === 'number' ? prevInp.selectionStart : null;
+      const selEnd = hadHubFocus && typeof prevInp.selectionEnd === 'number' ? prevInp.selectionEnd : null;
+
+      const host = document.getElementById('hubHost');
+      if (!appState.showHub) {
+        host.innerHTML = '';
+        return;
+      }
+      const pal = getSkinPalette();
+      const activePage = appState.pages[appState.currentPage];
+      const activeTasks = countTasks(activePage.content);
+      const items = [
+        {
+          id: 'active',
+          title: activePage.title || '无标题便签',
+          snippet: activePage.content.split('\n')[0] || '',
+          color: appState.color,
+          isPinned: appState.isPinned,
+          isOpen: true,
+          done: activeTasks.done,
+          total: activeTasks.total,
+          pages: appState.pages.length
+        },
+        ...appState.extraHubNotes
+      ].filter(it => {
+        if (appState.hubFilter === 'pinned' && !it.isPinned) return false;
+        if (appState.hubFilter === 'hidden' && it.isOpen) return false;
+        if (appState.hubFilter === 'tasks' && it.total === 0) return false;
+        if (appState.hubQuery.trim()) {
+          const q = appState.hubQuery.trim().toLowerCase();
+          return (it.title + ' ' + it.snippet).toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      const listItemsHtml = items.map((it, idx) => {
+        const cardStyle = appState.skin === '01'
+          ? `border-bottom:1px dashed ${pal.line};background:${it.id === 'active' ? pal.codeBg : 'transparent'};`
+          : appState.skin === '02'
+          ? `border:2px solid #0e0e12;border-radius:6px;background:${it.id === 'active' ? pal.codeBg : '#fff'};color:#111115;`
+          : appState.skin === '03'
+          ? `border:1px solid rgba(154,114,58,0.42);background:${it.id === 'active' ? pal.codeBg : 'transparent'};`
+          : `border:1.5px solid ${pal.ink};background:${it.id === 'active' ? pal.codeBg : 'transparent'};`;
+        const idxPrefix = appState.skin === '01' ? `<span class="font-mono-code opacity-55">#0${idx + 1}</span> ` : '';
+        return `
+          <div class="p-2 text-xs flex flex-col gap-0.5 transition" style="${cardStyle}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold truncate">${idxPrefix}${it.isPinned ? '📌 ' : ''}${esc(it.title)}</span>
+              <div class="flex items-center gap-1 shrink-0 font-mono-code text-[10px]">
+                ${!it.isOpen ? '<span class="px-1 rounded bg-black/15">已隐藏</span>' : ''}
+                ${it.total > 0 ? `<span class="px-1 rounded" style="background:${pal.accent};color:${pal.accentInk};">${it.done}/${it.total}</span>` : ''}
+              </div>
+            </div>
+            <div class="text-[11px] truncate opacity-70">${esc(it.snippet)}</div>
+          </div>
+        `;
+      }).join('') || '<div class="text-center py-4 text-xs opacity-50">无匹配便签</div>';
+
+      const filtersHtml = `
+        <div class="flex items-center gap-1 text-[10.5px]">
+          ${[['all','全部'],['pinned','置顶'],['hidden','已隐藏'],['tasks','有待办']].map(([k,l]) => `
+            <button data-hub-filter="${k}" class="px-2 py-0.5 ${appState.skin === '05' ? 'border border-current' : 'rounded'} font-semibold transition" style="${appState.hubFilter === k ? `background:${pal.accent};color:${pal.accentInk};` : `background:${pal.codeBg};color:${pal.muted};`}">${l}</button>
+          `).join('')}
+        </div>
+      `;
+
+      if (appState.skin === '01') {
+        host.innerHTML = `
+          <div class="w-full relative" style="--skin-paper:${pal.paperRgba};">
+            <div class="skin-01-slot h-4 rounded-full px-3 flex items-center justify-between gap-2 -mb-2 relative z-20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <div class="flex-1 h-1.5 bg-black rounded-full"></div>
+              <span class="text-[8px] font-mono-code text-zinc-400 tracking-wider">HUB</span>
+            </div>
+            <div class="skin-01-paper relative backdrop-blur-xl" style="background:${pal.paperRgba};color:${pal.ink};">
+              <div class="paper-grain-overlay absolute inset-0 pointer-events-none"></div>
+              <div class="px-3 pt-3 pb-2 flex items-center justify-between border-b border-dashed font-mono-code text-[11px] font-bold relative z-10" style="border-color:${pal.line};">
+                <span>🔍 POS INDEX · ALL NOTES</span>
+                <span class="opacity-60 text-[10px]">Ctrl+K</span>
+              </div>
+              <div class="p-2.5 space-y-2 relative z-10">
+                <input id="hubSearchInput" value="${esc(appState.hubQuery)}" placeholder="搜索全部热敏单据与分页…" class="w-full px-2.5 py-1.5 rounded-sm text-xs outline-none border border-dashed font-mono-code" style="background:${pal.codeBg};border-color:${pal.line};color:${pal.ink};" />
+                ${filtersHtml}
+                <div class="max-h-[168px] overflow-y-auto thin-scroll">${listItemsHtml}</div>
+              </div>
+            </div>
+            <div class="skin-01-sawtooth"></div>
+          </div>
+        `;
+      } else if (appState.skin === '03') {
+        host.innerHTML = `
+          <div class="w-full drop-shadow-[0_14px_24px_rgba(0,0,0,0.38)]">
+            <div class="skin-03-hub-shell p-2 backdrop-blur-xl relative" style="background:${pal.paperRgba};color:${pal.ink};">
+              <div class="paper-grain-overlay absolute inset-0 pointer-events-none opacity-65"></div>
+              <div class="skin-03-frame relative z-10 overflow-hidden">
+                <div class="skin-03-header-strip px-3 py-1.5 flex items-center justify-between font-mono-code text-[11px] font-bold">
+                  <span>🔍 ARCHIVE INDEX · LUGGAGE HUB</span>
+                  <span class="opacity-65 text-[10px]">Ctrl+K</span>
+                </div>
+                <div class="skin-03-brass-hairline w-full"></div>
+                <div class="p-2.5 space-y-2">
+                  <input id="hubSearchInput" value="${esc(appState.hubQuery)}" placeholder="检索全部吊牌档案与分页…" class="w-full px-2.5 py-1.5 text-xs outline-none border" style="background:${pal.codeBg};border-color:rgba(154,114,58,0.45);color:${pal.ink};" />
+                  ${filtersHtml}
+                  <div class="space-y-1.5 max-h-[168px] overflow-y-auto thin-scroll">${listItemsHtml}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (appState.skin === '02') {
+        host.innerHTML = `
+          <div class="skin-02-shell overflow-hidden backdrop-blur-xl transition-all" style="--skin-accent:${pal.accent};background:#141418;color:${pal.ink};">
+            <div class="skin-02-hazard h-2 w-full border-b-2 border-[#0e0e12]"></div>
+            <div class="px-3 py-2 flex items-center justify-between border-b-2 border-[#0e0e12] text-xs font-black bg-[#141418] text-white">
+              <span class="font-mono-code" style="color:${pal.accent};">🔍 TAPE LIBRARY · HUB</span>
+              <span class="opacity-70 font-mono-code text-[10px]">Ctrl+K</span>
+            </div>
+            <div class="p-2.5 space-y-2" style="background:${pal.paperRgba};">
+              <input id="hubSearchInput" value="${esc(appState.hubQuery)}" placeholder="全文搜索所有磁带与分页…" class="w-full px-2.5 py-1.5 rounded text-xs outline-none border-2 border-[#0e0e12]" style="background:#fff;color:#111115;" />
+              ${filtersHtml}
+              <div class="space-y-1.5 max-h-[168px] overflow-y-auto thin-scroll">${listItemsHtml}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        host.innerHTML = `
+          <div class="relative w-full" style="--skin-ink:${pal.ink};">
+            <div class="skin-05-dither"></div>
+            <div class="skin-05-shell relative z-10 backdrop-blur-xl" style="background:${pal.paperRgba};color:${pal.ink};">
+              <div class="h-7 px-2 flex items-center justify-between border-b-2 skin-05-pinstripe" style="border-color:${pal.ink};">
+                <span class="px-2 font-mono-code text-[11px] font-bold" style="background:${pal.paperSolid};">🔍 NOTE HUB</span>
+                <span class="px-1.5 font-mono-code text-[10px] font-bold" style="background:${pal.paperSolid};">Ctrl+K</span>
+              </div>
+              <div class="p-2.5 space-y-2">
+                <input id="hubSearchInput" value="${esc(appState.hubQuery)}" placeholder="搜索全部便签…" class="w-full px-2.5 py-1.5 text-xs outline-none border-2" style="background:${pal.paperSolid};border-color:${pal.ink};color:${pal.ink};" />
+                ${filtersHtml}
+                <div class="space-y-1.5 max-h-[168px] overflow-y-auto thin-scroll">${listItemsHtml}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const inp = document.getElementById('hubSearchInput');
+      if (inp) {
+        if (hadHubFocus) {
+          inp.focus();
+          if (selStart !== null && selEnd !== null) {
+            inp.setSelectionRange(selStart, selEnd);
+          }
+        }
+        let composing = false;
+        inp.addEventListener('compositionstart', () => { composing = true; });
+        inp.addEventListener('compositionend', () => {
+          composing = false;
+          appState.hubQuery = inp.value;
+          renderHub();
+        });
+        inp.addEventListener('input', () => {
+          if (composing) return;
+          appState.hubQuery = inp.value;
+          renderHub();
+        });
+      }
+      host.querySelectorAll('[data-hub-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.hubFilter = btn.dataset.hubFilter;
+          renderHub();
+        });
+      });
+    }
+
+    function renderSpecCard() {
+      const m = SKIN_META[appState.skin];
+      document.getElementById('specCard').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-amber-300">${m.name}</span>
+          <span class="font-mono-code text-[10px] text-white/55">${m.metaphor}</span>
+        </div>
+        <div class="space-y-1.5 pt-1 border-t border-white/10">
+          ${m.mappings.map(([k, v]) => `
+            <div class="flex gap-2 leading-relaxed">
+              <span class="text-sky-300 font-semibold shrink-0 w-16">${k}</span>
+              <span class="text-white/80">${v}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // Custom Right-Click Context Menu
+    function openContextMenu(x, y) {
+      const menu = document.getElementById('ctxMenu');
+      const pal = getSkinPalette();
+      menu.style.left = `${Math.min(x, window.innerWidth - 200)}px`;
+      menu.style.top = `${Math.min(y, window.innerHeight - 210)}px`;
+      menu.style.background = appState.color === 'dark' ? '#1e2028' : '#ffffff';
+      menu.style.color = pal.ink;
+      menu.style.border = `1.5px solid ${pal.line}`;
+      menu.classList.remove('hidden');
+      menu.innerHTML = `
+        <button data-ctx="copy" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-black/10">📋 复制本页内容</button>
+        <button data-ctx="clean" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-black/10">✓ 清理已完成任务</button>
+        <button data-ctx="detach" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-black/10">↗ 拆分当前页为新便签</button>
+        <div class="my-1 border-t" style="border-color:${pal.line};"></div>
+        <button data-ctx="appearance" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-black/10">🎨 切换主题色与透度</button>
+      `;
+      menu.querySelectorAll('[data-ctx]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          menu.classList.add('hidden');
+          const act = btn.dataset.ctx;
+          if (act === 'copy') showToast('已复制本页内容');
+          else if (act === 'clean') {
+            const lines = appState.pages[appState.currentPage].content.split('\n');
+            const kept = lines.filter(l => !/^\s*-\s*\[[xX]\]/.test(l));
+            const removed = lines.length - kept.length;
+            appState.pages[appState.currentPage].content = kept.join('\n');
+            showToast(removed > 0 ? `已清理 ${removed} 项已完成任务` : '没有已完成任务');
+            renderAll();
+          } else if (act === 'detach') {
+            if (appState.pages.length <= 1) { showToast('仅剩 1 页，无法拆分'); return; }
+            const [det] = appState.pages.splice(appState.currentPage, 1);
+            appState.currentPage = Math.min(appState.currentPage, appState.pages.length - 1);
+            appState.extraHubNotes.unshift({ id: 'd' + Date.now(), title: det.title, snippet: det.content.split('\n')[0] || '', color: appState.color, isPinned: false, isOpen: true, ...countTasks(det.content), pages: 1 });
+            showToast('已拆分为独立便签');
+            renderAll();
+          } else if (act === 'appearance') {
+            appState.appearanceOpen = true;
+            renderNote();
+          }
+        });
+      });
+    }
+
+    document.addEventListener('click', () => {
+      document.getElementById('ctxMenu').classList.add('hidden');
+      if (appState.appearanceOpen || appState.pagesMenuOpen) {
+        appState.appearanceOpen = false;
+        appState.pagesMenuOpen = false;
+        renderNote();
+      }
+    });
+
+    // =========================================================================
+    // Top Studio Chrome Wiring
+    // =========================================================================
+    function renderTopControls() {
+      const tabsEl = document.getElementById('skinTabs');
+      tabsEl.innerHTML = ['01', '02', '03', '05'].map(id => `
+        <button data-skin="${id}" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${appState.skin === id ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)]'}">${SKIN_META[id].name}</button>
+      `).join('');
+      tabsEl.querySelectorAll('[data-skin]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.skin = btn.dataset.skin;
+          appState.appearanceOpen = false;
+          appState.pagesMenuOpen = false;
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('#modeBtns [data-mode]').forEach(btn => {
+        const active = btn.dataset.mode === appState.windowMode;
+        btn.className = `px-2.5 py-1 font-medium border-l first:border-l-0 border-[var(--border)] ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}`;
+      });
+      document.querySelectorAll('#wpBtns [data-wp]').forEach(btn => {
+        const active = btn.dataset.wp === appState.wallpaper;
+        btn.className = `px-2 py-1 border-l first:border-l-0 border-[var(--border)] ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}`;
+      });
+
+      const stage = document.getElementById('desktopStage');
+      stage.classList.remove('wp-ide', 'wp-warm', 'wp-light');
+      stage.classList.add(`wp-${appState.wallpaper}`);
+      document.getElementById('bgCodeWatermark').style.color = appState.wallpaper === 'light' ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.14)';
+    }
+
+    document.getElementById('modeBtns').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      appState.windowMode = btn.dataset.mode;
+      renderAll();
+    });
+    document.getElementById('wpBtns').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-wp]');
+      if (!btn) return;
+      appState.wallpaper = btn.dataset.wp;
+      renderTopControls();
+    });
+    document.getElementById('simClipBtn').addEventListener('click', () => {
+      appState.collectorOn = true;
+      appState.collectedCount += 1;
+      const samples = [
+        'Tauri 2.0 透明窗口支持异形 clip-path 剪影',
+        'https://tauri.app/develop/configuration-files/',
+        '待确认：发布前验证离线安装器体积'
+      ];
+      const text = samples[(appState.collectedCount - 1) % samples.length];
+      const page = appState.pages[appState.currentPage];
+      const lines = page.content.split('\n');
+      lines.push(`- [ ] ${text}`);
+      page.content = lines.join('\n');
+      appState.flashLine = lines.length - 1;
+      appState.windowMode = 'normal';
+      appState.editing = false;
+      showToast(`已捕获第 ${appState.collectedCount} 条剪贴板内容`);
+      renderAll();
+      setTimeout(() => { appState.flashLine = -1; }, 1400);
+    });
+    document.getElementById('simDueBtn').addEventListener('click', () => {
+      appState.timerState = 'due';
+      appState.timerSec = 0;
+      appState.windowMode = 'normal';
+      showToast('🔔 @15m 倒计时到点');
+      renderAll();
+    });
+    document.getElementById('toggleHubBtn').addEventListener('click', () => {
+      appState.showHub = !appState.showHub;
+      renderHub();
+    });
+
+    function renderAll() {
+      renderTopControls();
+      renderNote();
+      renderHub();
+      renderSpecCard();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

@@ -12,6 +12,7 @@
 
 ## 架构
 - Tauri 2 桌面应用；Rust 后端入口 = `src-tauri/src/main.rs`；前端静态资源 = `src/`（`tauri.conf.json` 的 `build.frontendDist: "../src"`）
+- UI 交互原型 = `prototypes/`（独立 HTML 交互参考稿，供设计走查与皮肤对照，不参与 Tauri 构建与打包）
 - 每个便签 = 一个独立 `WebviewWindow`，窗口 label 即 note id；前端通过 `window.__TAURI__.window.getCurrentWindow().label` 取 id
 - 前端 IPC 门面 = `src/api.js`，暴露 `window.memoAPI`（方法签名沿用旧 preload：`getNoteData(noteId)`、`updateNote(noteId, fields)` 等）
 - IPC 命令（Tauri invoke）：`get_note_data`、`update_note`、`create_note`、`delete_note`、`close_window`、`quit_app`

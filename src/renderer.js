@@ -518,7 +518,7 @@ function updateSkinCelebration() {
   if (retroCatStatus) {
     const isRinging = memoContainer && memoContainer.classList.contains('timer-ringing');
     if (isRinging) {
-      retroCatStatus.textContent = '=^ÒωÓ^=!';
+      retroCatStatus.textContent = '=^ÒωÓ^= !';
     } else if (allTasksDone) {
       retroCatStatus.textContent = '=^･ω･^= ♪';
     } else {
@@ -775,7 +775,7 @@ function formatTimerPillLabel(entry) {
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       };
   if (entry.state === 'due') {
-    return `🔔 到点 · ${entry.spec}`;
+    return '🔔 到点';
   }
   if (entry.state === 'paused') {
     return `⏸ ${fmt(entry.remainingSec)}`;

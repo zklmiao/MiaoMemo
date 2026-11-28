@@ -28,6 +28,7 @@ function makeElement(id = '') {
   const attrs = new Map();
   let html = '';
   let cachedCheckboxes = [];
+  let cachedTimerPills = [];
 
   const el = {
     id,
@@ -45,6 +46,7 @@ function makeElement(id = '') {
     set innerHTML(val) {
       html = String(val);
       cachedCheckboxes = [];
+      cachedTimerPills = [];
       const re = /class="preview-checkbox[^"]*"[^>]*data-line-index="(\d+)"/g;
       let match;
       while ((match = re.exec(html)) !== null) {
@@ -52,6 +54,18 @@ function makeElement(id = '') {
         cb.setAttribute('data-line-index', match[1]);
         cb.closest = (selector) => (selector === '.preview-checkbox' ? cb : null);
         cachedCheckboxes.push(cb);
+      }
+      const timerRe = /class="p-timer-pill"[^>]*data-timer-key="([^"]+)"[^>]*data-spec="([^"]+)"[^>]*data-state="([^"]+)"[^>]*>[\s\S]*?<span class="timer-label">([^<]*)<\/span>/g;
+      while ((match = timerRe.exec(html)) !== null) {
+        const pill = makeElement('');
+        const labelEl = makeElement('');
+        labelEl.textContent = match[4];
+        pill.setAttribute('data-timer-key', match[1]);
+        pill.setAttribute('data-spec', match[2]);
+        pill.setAttribute('data-state', match[3]);
+        pill.querySelector = (selector) => (selector === '.timer-label' ? labelEl : null);
+        pill.closest = (selector) => (selector === '.p-timer-pill' ? pill : null);
+        cachedTimerPills.push(pill);
       }
     },
     get innerHTML() {
@@ -83,6 +97,9 @@ function makeElement(id = '') {
     querySelectorAll: (selector) => {
       if (id === 'memoPreview' && selector === '.preview-checkbox') {
         return cachedCheckboxes;
+      }
+      if (id === 'memoPreview' && selector === '.p-timer-pill') {
+        return cachedTimerPills;
       }
       return [];
     },
@@ -134,12 +151,26 @@ const documentMock = {
 const updateCalls = [];
 const dockCalls = [];
 let collectorMockEnabled = false;
+let tickCallback = null;
+let mockNow = 1700000000000;
+class MockDate extends Date {
+  static now() {
+    return mockNow;
+  }
+  constructor(...args) {
+    super(...(args.length ? args : [mockNow]));
+  }
+}
 const sandbox = {
   console,
   NoteUtils,
+  Date: MockDate,
   setTimeout,
   clearTimeout,
-  setInterval: () => 0,
+  setInterval: (fn) => {
+    tickCallback = fn;
+    return 1;
+  },
   clearInterval: () => {},
   document: documentMock,
   window: null,
@@ -271,7 +302,8 @@ async function run() {
   // 6. 倒计时响铃态下像素小黑猫切换为警戒表情
   getEl('memoContainer').classList.add('timer-ringing');
   sandbox.updateSkinCelebration();
-  assert.strictEqual(retroCatStatus.textContent, '=^ÒωÓ^=!');
+  assert.strictEqual(retroCatStatus.textContent, '=^ÒωÓ^= !');
+  getEl('memoContainer').classList.remove('timer-ringing');
 
   // 7. 点击贴边按钮立即收起为 26px 竖条，点击 #edgeEar 立即展开
   const dockBtn = getEl('dockBtn');
@@ -298,6 +330,22 @@ async function run() {
   assert.strictEqual(liveBanner.hidden, false);
   assert.ok(liveBanner.classList.contains('mode-collector'));
   assert.strictEqual(liveBannerText.textContent, '剪贴板收集中 · 已捕获 0 条');
+
+  // 9. 倒计时到点后触发 data-state="due"、timer-ringing、mode-timer、edge-ear-dot.ringing 与 =^ÒωÓ^= !
+  const uncheckedCb = memoPreview.querySelectorAll('.preview-checkbox')[0];
+  memoPreview.dispatch('click', { target: uncheckedCb });
+  assert.ok(memoTextarea.value.startsWith('- [ ] 买牛奶 @15m'), '取消勾选后应恢复为 [ ] 以继续倒计时');
+  mockNow += 16 * 60 * 1000;
+  assert.strictEqual(typeof tickCallback, 'function');
+  tickCallback();
+  const duePills = memoPreview.querySelectorAll('.p-timer-pill');
+  assert.strictEqual(duePills.length, 1);
+  assert.strictEqual(duePills[0].getAttribute('data-state'), 'due');
+  assert.strictEqual(duePills[0].querySelector('.timer-label').textContent, '🔔 到点');
+  assert.ok(getEl('memoContainer').classList.contains('timer-ringing'));
+  assert.ok(getEl('edgeEarDot').classList.contains('ringing'));
+  assert.ok(liveBanner.classList.contains('mode-timer'));
+  assert.strictEqual(retroCatStatus.textContent, '=^ÒωÓ^= !');
 
   console.log('ALL PASSED');
 }

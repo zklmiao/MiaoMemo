@@ -495,6 +495,12 @@ body.dock-left .memo-container.timer-ringing {
   border-left-color: var(--border-color);
   border-right-color: var(--warn-color);
 }
+body.skin-receipt .memo-container.timer-ringing,
+body.skin-street .memo-container.timer-ringing,
+body.skin-luggage .memo-container.timer-ringing,
+body.skin-retro .memo-container.timer-ringing {
+  animation: none;
+}
 @keyframes spineAlert {
   0%, 100% {
     box-shadow: 0 12px 32px rgba(15, 18, 28, 0.20), inset 0 0 0 0 rgba(242, 169, 59, 0.30);
@@ -1311,36 +1317,38 @@ body.note-unavailable .memo-state:not([hidden]) {
   font-size: 12.5px;
 }
 
-/* #1 Inline countdown timer pill (primary solid micro-pill) */
+/* #1 Inline countdown timer pill (prototype-aligned solid monospace badge) */
 .p-timer-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-family: var(--font-family);
-  font-size: 11.5px;
-  font-weight: 600;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
-  padding: 1px 7px 1px 6px;
-  border-radius: 999px;
+  padding: 1.5px 6px;
+  border-radius: 3px;
   border: 1px solid transparent;
   cursor: pointer;
   vertical-align: baseline;
-  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
 }
 .p-timer-pill[data-state="running"] {
-  background: var(--accent-soft);
-  color: var(--accent-color);
+  background: var(--accent-color);
+  color: var(--accent-ink, #FFFFFF);
 }
 .p-timer-pill[data-state="paused"] {
-  background: var(--btn-hover-bg);
-  color: var(--text-muted);
+  background: var(--accent-color);
+  color: var(--accent-ink, #FFFFFF);
+  opacity: 0.78;
 }
 .p-timer-pill[data-state="due"] {
-  background: var(--warn-soft);
-  color: var(--warn-color);
-  border-color: var(--warn-color);
-  animation: timerPulse 1.4s ease-in-out infinite;
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  border-color: #991B1B;
+  opacity: 1 !important;
+  animation: timerRingShake 0.45s ease-in-out infinite;
 }
 .timer-dot {
   width: 5.5px;
@@ -1350,22 +1358,25 @@ body.note-unavailable .memo-state:not([hidden]) {
   flex-shrink: 0;
 }
 .p-timer-pill[data-state="running"] .timer-dot {
-  animation: pulseDot 1.2s infinite;
+  animation: pulseDot 1.15s infinite;
 }
-@keyframes timerPulse {
+/* 01/03/05 到点时直接显示「🔔 到点」，隐藏前面多余圆点（02 皮肤保留 REC ●） */
+.p-timer-pill[data-state="due"] .timer-dot {
+  display: none;
+}
+@keyframes timerRingShake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-1.5px); }
-  40% { transform: translateX(1.5px); }
-  60% { transform: translateX(-1px); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
 }
 
 .checklist-item.is-checked .p-timer-pill {
-  opacity: 0.45;
-  animation: none;
+  opacity: 0.45 !important;
+  animation: none !important;
   cursor: default;
 }
 .checklist-item.is-checked .p-timer-pill .timer-dot {
-  animation: none;
+  animation: none !important;
 }
 
 .checklist-item {
@@ -2119,7 +2130,7 @@ body.skin-receipt:not(.dock-collapsed) .receipt-slot-led {
 }
 body.skin-receipt:not(.dock-collapsed) .memo-container.timer-ringing .receipt-slot-led {
   background: #EF4444;
-  animation: pulseDot 1s infinite;
+  animation: pulseDot 1.15s infinite;
 }
 body.skin-receipt:not(.dock-collapsed) .receipt-slot-mouth {
   flex: 1;
@@ -2181,11 +2192,14 @@ body.skin-receipt:not(.dock-collapsed) .paper-grain-overlay {
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
 }
+body.skin-receipt .p-timer-pill {
+  border-radius: 2px;
+}
 body.skin-receipt:not(.dock-collapsed) .memo-container.timer-ringing .memo-header,
 body.skin-receipt:not(.dock-collapsed) .memo-container.timer-ringing .memo-body,
 body.skin-receipt:not(.dock-collapsed) .memo-container.timer-ringing .memo-footer {
-  border-left-color: var(--warn-color);
-  border-right-color: var(--warn-color);
+  border-left-color: #DC2626;
+  border-right-color: #DC2626;
 }
 body.skin-receipt .memo-header {
   border-bottom: 1px dashed var(--line-strong);
@@ -2405,11 +2419,28 @@ body.skin-street .action-btn:active,
 body.skin-street .footer-btn:active:not(:disabled) {
   transform: translate(1.5px, 1.5px);
 }
-body.skin-street .p-timer-pill[data-state="running"] {
+body.skin-street .p-timer-pill {
   background: #DC2626;
   color: #FFFFFF;
+  border: 1.5px solid #0E0E12;
+  border-radius: 3px;
+}
+body.skin-street .p-timer-pill::before {
+  content: 'REC';
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+body.skin-street .p-timer-pill[data-state="due"] {
   border-color: #0E0E12;
-  border-radius: 4px;
+}
+/* 02 皮肤到点仍保留 REC ● 录像红点视觉 */
+body.skin-street .p-timer-pill[data-state="due"] .timer-dot {
+  display: inline-block;
+  animation: pulseDot 0.9s infinite;
+}
+body.skin-street .memo-container.timer-ringing .color-dot {
+  background: #EF4444;
+  animation: pulseDot 1.15s infinite;
 }
 body.skin-street .skin-stamp-badge {
   right: 12px;
@@ -2582,6 +2613,13 @@ body.skin-luggage .memo-footer {
   border-top: 1px solid rgba(154, 114, 58, 0.30);
   margin: 0;
 }
+body.skin-luggage .p-timer-pill {
+  border-radius: 2px;
+}
+body.skin-luggage .memo-container.timer-ringing .color-dot {
+  background: #DC2626;
+  animation: pulseDot 1.15s infinite;
+}
 body.skin-luggage .skin-stamp-badge {
   right: 12px;
   bottom: 12px;
@@ -2697,7 +2735,6 @@ body.skin-retro .action-btn,
 body.skin-retro .footer-btn,
 body.skin-retro .preview-checkbox,
 body.skin-retro .color-trigger,
-body.skin-retro .p-timer-pill,
 body.skin-retro .p-code-chip,
 body.skin-retro .swatch-popover,
 body.skin-retro .pages-menu,
@@ -2707,6 +2744,21 @@ body.skin-retro .confirm-overlay,
 body.skin-retro .segmented-btn,
 body.skin-retro .skin-choice {
   border-radius: 0;
+}
+body.skin-retro .p-timer-pill {
+  border-radius: 0;
+  border: 1.5px solid var(--text-color);
+}
+body.skin-retro .p-timer-pill[data-state="due"] {
+  border-color: var(--text-color);
+}
+body.skin-retro .memo-container.timer-ringing .color-dot {
+  background: #DC2626;
+  animation: pulseDot 1.15s infinite;
+}
+body.skin-retro .memo-container.timer-ringing .retro-cat-status {
+  color: #DC2626;
+  font-weight: 800;
 }
 body.skin-retro .action-btn,
 body.skin-retro .footer-btn,
@@ -2880,6 +2932,17 @@ body.skin-retro .edge-ear-badges::before {
   content: '🐱';
   font-size: 10px;
   line-height: 1;
+}
+
+body .edge-ear-dot.ringing {
+  background: #DC2626 !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  border-radius: 50%;
+  animation: pulseDot 1.15s infinite !important;
+}
+body.skin-retro .edge-ear-dot.ringing {
+  border-radius: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
